@@ -1,0 +1,429 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": "1.0",
+  "id": "cy.tool.cytextlab",
+  "name": "CyTextLab",
+  "displayName": "CyTextLab",
+  "version": "0.2.0",
+  "license": "MIT",
+  "executable": "CyTextLabMCP.exe",
+  "description": "Local French and multilingual text analysis, readability and model signals.",
+  "categories": [
+    "text",
+    "forensics"
+  ],
+  "interfaces": [
+    "mcp",
+    "cli",
+    "http",
+    "stdio"
+  ],
+  "platforms": [
+    {
+      "os": "Windows",
+      "architecture": "x64",
+      "status": "Supported"
+    }
+  ],
+  "concurrency": {
+    "policy": "Sequential",
+    "maxWorkers": 1
+  },
+  "operations": [
+    {
+      "id": "cytextlab_analyze",
+      "name": "Analyze text",
+      "description": "Return statistics, frequencies, structure and Unicode findings for supplied text.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-cy-kind": "MultilineString",
+            "description": "Content of the document. CyTextLab also enforces a 200000 UTF-8 byte limit."
+          },
+          "locale": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 24,
+            "default": "fr"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "markdown"
+            ],
+            "default": "plain"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "schema_version": {
+            "const": 1
+          },
+          "engine": {
+            "type": "object"
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "sha256"
+            ],
+            "additionalProperties": true
+          },
+          "parameters": {
+            "type": "object"
+          },
+          "statistics": {
+            "type": "object"
+          },
+          "frequencies": {
+            "type": "array"
+          },
+          "blocks": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema_version",
+          "engine",
+          "source",
+          "parameters",
+          "statistics",
+          "frequencies",
+          "blocks"
+        ],
+        "additionalProperties": true
+      },
+      "outputs": [
+        {
+          "id": "statistics",
+          "type": "Object",
+          "description": "Summary statistics for the supplied document"
+        },
+        {
+          "id": "frequencies",
+          "type": "Array",
+          "description": "Normalized terms and their frequencies"
+        },
+        {
+          "id": "blocks",
+          "type": "Array",
+          "description": "Document structure with UTF-8 byte offsets"
+        }
+      ],
+      "permissions": [],
+      "platforms": [
+        {
+          "os": "Windows",
+          "architecture": "x64",
+          "status": "Supported"
+        }
+      ],
+      "supportedBackends": [],
+      "resourceRequirements": {
+        "ramBytes": 134217728,
+        "cpuThreads": 1
+      },
+      "canRunAsync": true,
+      "canCancel": true,
+      "supportsProgress": false
+    },
+    {
+      "id": "cytextlab_compare",
+      "name": "Compare texts",
+      "description": "Compare style and report up to 200 shared passages using UTF-8 byte offsets.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-cy-kind": "MultilineString",
+            "description": "Content of the document. CyTextLab also enforces a 200000 UTF-8 byte limit."
+          },
+          "right": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-cy-kind": "MultilineString",
+            "description": "Content of the document. CyTextLab also enforces a 200000 UTF-8 byte limit."
+          },
+          "locale": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 24,
+            "default": "fr"
+          }
+        },
+        "required": [
+          "left",
+          "right"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "style_distance": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "offset_unit": {
+            "const": "utf8_bytes"
+          },
+          "shared_passages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "left": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "right": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "words": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "left",
+                "right",
+                "words"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "style_distance",
+          "offset_unit",
+          "shared_passages",
+          "truncated"
+        ],
+        "additionalProperties": false
+      },
+      "outputs": [
+        {
+          "id": "style_distance",
+          "type": "Number",
+          "description": "Style distance when the input supports it"
+        },
+        {
+          "id": "shared_passages",
+          "type": "Array",
+          "description": "Matching passages with byte offsets in both documents"
+        }
+      ],
+      "permissions": [],
+      "platforms": [
+        {
+          "os": "Windows",
+          "architecture": "x64",
+          "status": "Supported"
+        }
+      ],
+      "supportedBackends": [],
+      "resourceRequirements": {
+        "ramBytes": 268435456,
+        "cpuThreads": 1
+      },
+      "canRunAsync": true,
+      "canCancel": true,
+      "supportsProgress": false
+    },
+    {
+      "id": "cytextlab_list_tools",
+      "name": "List installed tools",
+      "description": "List the actual native tools and DLL plugins available in this installation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "plugin_id": {
+                  "type": "string"
+                },
+                "plugin_version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "description",
+                "plugin_id",
+                "plugin_version"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "tools"
+        ],
+        "additionalProperties": false
+      },
+      "outputs": [
+        {
+          "id": "tools",
+          "type": "Array",
+          "description": "Native tool IDs and metadata"
+        }
+      ],
+      "permissions": [],
+      "platforms": [
+        {
+          "os": "Windows",
+          "architecture": "x64",
+          "status": "Supported"
+        }
+      ],
+      "supportedBackends": [],
+      "resourceRequirements": {
+        "ramBytes": 16777216,
+        "cpuThreads": 1
+      },
+      "canRunAsync": true,
+      "canCancel": true,
+      "supportsProgress": false
+    },
+    {
+      "id": "cytextlab_run_tool",
+      "name": "Run an installed tool",
+      "description": "Run a native tool returned by cytextlab_list_tools. AI detectors require external model weights.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-cy-kind": "MultilineString",
+            "description": "Content of the document. CyTextLab also enforces a 200000 UTF-8 byte limit."
+          },
+          "tool": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "locale": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 24,
+            "default": "fr"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "markdown"
+            ],
+            "default": "plain"
+          },
+          "options": {
+            "type": "object",
+            "default": {},
+            "description": "Tool-specific options"
+          }
+        },
+        "required": [
+          "text",
+          "tool"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "result": {}
+        },
+        "required": [
+          "tool",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "outputs": [
+        {
+          "id": "result",
+          "type": "JSON",
+          "description": "Result in the native tool's own JSON format"
+        }
+      ],
+      "permissions": [],
+      "platforms": [
+        {
+          "os": "Windows",
+          "architecture": "x64",
+          "status": "Supported"
+        }
+      ],
+      "supportedBackends": [],
+      "resourceRequirements": {
+        "ramBytes": 134217728,
+        "cpuThreads": 1
+      },
+      "canRunAsync": true,
+      "canCancel": true,
+      "supportsProgress": false
+    }
+  ]
+}

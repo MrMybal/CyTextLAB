@@ -1,0 +1,18 @@
+CyToolsCore 0.14.0 (MIT): https://github.com/MrMybal/CyToolsCore
+Integration: https://github.com/MrMybal/CyToolsCore/blob/main/Docs/NativeCommunication.md
+CyMCPSDK, bundled by CyToolsCore (MIT): https://github.com/MrMybal/CyMCPSDK
+CyModelHub MIT client, bundled by CyToolsCore: https://github.com/MrMybal/CyModelHub
+CPython (PSF): https://github.com/python/cpython
+nlohmann/json 3.12.0 (MIT): https://github.com/nlohmann/json/tree/v3.12.0
+cpp-httplib (MIT): https://github.com/yhirose/cpp-httplib
+PicoSHA2 (MIT): https://github.com/okdshin/PicoSHA2
+ICU: https://github.com/unicode-org/icu
+Dear ImGui (MIT): https://github.com/ocornut/imgui
+CyDoc (MIT): https://github.com/MrMybal/CyDoc
+JetBrains Mono (OFL): https://github.com/JetBrains/JetBrainsMono
+libcurl: https://github.com/curl/curl
+ONNX Runtime (MIT): https://github.com/microsoft/onnxruntime
+SentencePiece (Apache-2.0): https://github.com/google/sentencepiece
+
+The private Python runtime includes the wheel metadata and license notices for its
+Python dependencies alongside their installed packages.

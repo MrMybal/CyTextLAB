@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 1,
+  "name": "CyTextLab",
+  "version": "0.2.0",
+  "defaultLocale": "en",
+  "locales": [
+    {
+      "code": "en",
+      "label": "English"
+    },
+    {
+      "code": "fr",
+      "label": "Français"
+    }
+  ],
+  "aliases": {},
+  "pages": [
+    {
+      "id": "analysis",
+      "title": "Analysis and reports",
+      "description": "Read frequencies, document structure, Unicode findings and readability results.",
+      "section": "User guide",
+      "parent": "overview",
+      "order": 1,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"results\">Explore the results<a class=\"heading-anchor\" href=\"#/en/analysis/results\" aria-label=\"Link to Explore the results\">#</a></h2><ul>\n<li><strong>Frequencies</strong> shows counts and rates per 1,000 words.</li>\n<li><strong>Structure</strong> shows blocks and their byte ranges in the extracted UTF-8 text. Markdown headings, lists, quotations and code blocks appear as separate block types.</li>\n<li><strong>Unicode</strong> shows character findings with their code points and byte positions.</li>\n<li><strong>Tools</strong> runs a registered tool. On a Windows package with the French readability plugin, choose Kandel–Moles, Gunning–Conquet or LIX. A higher Kandel–Moles score suggests easier reading. Higher Gunning–Conquet and LIX scores suggest greater difficulty.</li>\n</ul>\n<h2 id=\"report\">Save a report<a class=\"heading-anchor\" href=\"#/en/analysis/report\" aria-label=\"Link to Save a report\">#</a></h2><p>The JSON report records the source SHA-256, analysis parameters, engine versions and results. Import a file before analyzing if you want the report to identify those original bytes. Editing the text creates a new source for the next analysis. Keep the original file if you need to reproduce the analysis later.</p>\n",
+      "text": "Explore the results # Frequencies shows counts and rates per 1,000 words. Structure shows blocks and their byte ranges in the extracted UTF-8 text. Markdown headings, lists, quotations and code blocks appear as separate block types. Unicode shows character findings with their code points and byte positions. Tools runs a registered tool. On a Windows package with the French readability plugin, choose Kandel–Moles, Gunning–Conquet or LIX. A higher Kandel–Moles score suggests easier reading. Higher Gunning–Conquet and LIX scores suggest greater difficulty. Save a report # The JSON report records the source SHA-256, analysis parameters, engine versions and results. Import a file before analyzing if you want the report to identify those original bytes. Editing the text creates a new source for the next analysis. Keep the original file if you need to reproduce the analysis later.",
+      "headings": [
+        {
+          "id": "results",
+          "text": "Explore the results",
+          "level": 2
+        },
+        {
+          "id": "report",
+          "text": "Save a report",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "library",
+      "title": "C++20 library",
+      "description": "Embed the text engine and locate the public APIs.",
+      "section": "Integrations",
+      "order": 4,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"embed\">Embed the engine<a class=\"heading-anchor\" href=\"#/en/library/embed\" aria-label=\"Link to Embed the engine\">#</a></h2><p>Link <code>CyTextLab::CyTextLab</code> and include <code>&lt;cytextlab/cytextlab.hpp&gt;</code>. Create a <code>Document</code> from text or a file. The original bytes and their SHA-256 remain available. The native file reader accepts UTF-8, UTF-8 with a byte order mark and UTF-16 with a byte order mark.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>cpp</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-cpp\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token macro property\"><span class=\"token directive-hash\">#</span><span class=\"token directive keyword\">include</span> <span class=\"token string\">&lt;cytextlab/cytextlab.hpp></span></span></span><span class=\"code-line\" id=\"L2\" data-line=\"2\"> </span><span class=\"code-line\" id=\"L3\" data-line=\"3\"><span class=\"token keyword\">auto</span> document <span class=\"token operator\">=</span> cytextlab<span class=\"token double-colon punctuation\">::</span><span class=\"token class-name\">Document</span><span class=\"token double-colon punctuation\">::</span><span class=\"token function\">from_text</span><span class=\"token punctuation\">(</span><span class=\"token string\">\"The museum opens on Tuesday.\"</span><span class=\"token punctuation\">,</span> <span class=\"token punctuation\">{</span><span class=\"token string\">\"en\"</span><span class=\"token punctuation\">}</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L4\" data-line=\"4\"><span class=\"token keyword\">auto</span> summary <span class=\"token operator\">=</span> cytextlab<span class=\"token double-colon punctuation\">::</span><span class=\"token function\">statistics</span><span class=\"token punctuation\">(</span>document<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L5\" data-line=\"5\"><span class=\"token keyword\">auto</span> json <span class=\"token operator\">=</span> cytextlab<span class=\"token double-colon punctuation\">::</span><span class=\"token function\">report_json</span><span class=\"token punctuation\">(</span>document<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span></code></pre></div><h2 id=\"api\">Find an API<a class=\"heading-anchor\" href=\"#/en/library/api\" aria-label=\"Link to Find an API\">#</a></h2><table>\n<thead>\n<tr>\n<th>Task</th>\n<th>Public API</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Count and explore terms</td>\n<td><code>statistics</code>, <code>frequencies</code>, <code>ngrams</code>, <code>concordance</code>, <code>collocates</code></td>\n</tr>\n<tr>\n<td>Compare texts</td>\n<td><code>diff</code>, <code>shared_passages</code>, <code>style_profile</code>, <code>style_distance</code>, <code>burrows_delta</code></td>\n</tr>\n<tr>\n<td>Inspect or export</td>\n<td><code>inspect_unicode</code>, <code>sha256</code>, <code>report_json</code>, <code>frequencies_csv</code></td>\n</tr>\n<tr>\n<td>Manage standalone analysis tools</td>\n<td><code>ToolRegistry</code>, <code>ToolInfo</code>, Windows plug-in ABI</td>\n</tr>\n</tbody></table>\n<p>A <code>Span</code> is a half-open byte range in the extracted UTF-8 text. Use the document API to recover the matching passage. The optional <code>CyTextLab::UI</code> target provides a CyUI workspace for an existing ImGui host.</p>\n",
+      "text": "Embed the engine # Link CyTextLab::CyTextLab and include <cytextlab/cytextlab.hpp> . Create a Document from text or a file. The original bytes and their SHA-256 remain available. The native file reader accepts UTF-8, UTF-8 with a byte order mark and UTF-16 with a byte order mark. cpp Copy # include <cytextlab/cytextlab.hpp> auto document = cytextlab :: Document :: from_text ( \"The museum opens on Tuesday.\" , { \"en\" } ) ; auto summary = cytextlab :: statistics ( document ) ; auto json = cytextlab :: report_json ( document ) ; Find an API # Task Public API Count and explore terms statistics , frequencies , ngrams , concordance , collocates Compare texts diff , shared_passages , style_profile , style_distance , burrows_delta Inspect or export inspect_unicode , sha256 , report_json , frequencies_csv Manage standalone analysis tools ToolRegistry , ToolInfo , Windows plug-in ABI A Span is a half-open byte range in the extracted UTF-8 text. Use the document API to recover the matching passage. The optional CyTextLab::UI target provides a CyUI workspace for an existing ImGui host. #include <cytextlab/cytextlab.hpp> auto document = cytextlab::Document::from_text(\"The museum opens on Tuesday.\", {\"en\"}); auto summary = cytextlab::statistics(document); auto json = cytextlab::report_json(document);",
+      "headings": [
+        {
+          "id": "embed",
+          "text": "Embed the engine",
+          "level": 2
+        },
+        {
+          "id": "api",
+          "text": "Find an API",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "languages": [
+        "cpp"
+      ],
+      "code": "#include <cytextlab/cytextlab.hpp>\n\nauto document = cytextlab::Document::from_text(\"The museum opens on Tuesday.\", {\"en\"});\nauto summary = cytextlab::statistics(document);\nauto json = cytextlab::report_json(document);",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "mcp",
+      "title": "Connect an MCP client",
+      "description": "Start the local MCP companion and read the output of an analysis job.",
+      "section": "Integrations",
+      "order": 3,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"connect\">Connect over stdio<a class=\"heading-anchor\" href=\"#/en/mcp/connect\" aria-label=\"Link to Connect over stdio\">#</a></h2><p>Configure the client to run the installed <code>bin/CyTextLabMCP.exe</code> with the <code>--stdio</code> argument. Use the absolute path on your machine. Discover the available tools with <code>tools/list</code>.</p>\n<h2 id=\"jobs\">Submit and read an analysis<a class=\"heading-anchor\" href=\"#/en/mcp/jobs\" aria-label=\"Link to Submit and read an analysis\">#</a></h2><p>Call <code>op_cytextlab_analyze</code> with a <code>parameters</code> object.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>json</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-json\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token punctuation\">{</span><span class=\"token property\">\"parameters\"</span><span class=\"token operator\">:</span><span class=\"token punctuation\">{</span><span class=\"token property\">\"text\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"The museum opens on Tuesday.\"</span><span class=\"token punctuation\">,</span><span class=\"token property\">\"locale\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"en\"</span><span class=\"token punctuation\">}</span><span class=\"token punctuation\">}</span></span></code></pre></div><p>Read the returned <code>jobId</code> and query <code>cy_get_job</code> until the job reaches a terminal state. On <code>Completed</code>, read <code>outputs</code>. On failure, read the job error.</p>\n<p>Use <code>op_cytextlab_compare</code> for style distance and shared passages. Use <code>op_cytextlab_list_tools</code> to discover the native tool IDs accepted by <code>op_cytextlab_run_tool</code>. The companion uses CyToolsCore to manage jobs and temporary sessions.</p>\n",
+      "text": "Connect over stdio # Configure the client to run the installed bin/CyTextLabMCP.exe with the --stdio argument. Use the absolute path on your machine. Discover the available tools with tools/list . Submit and read an analysis # Call op_cytextlab_analyze with a parameters object. json Copy { \"parameters\" : { \"text\" : \"The museum opens on Tuesday.\" , \"locale\" : \"en\" } } Read the returned jobId and query cy_get_job until the job reaches a terminal state. On Completed , read outputs . On failure, read the job error. Use op_cytextlab_compare for style distance and shared passages. Use op_cytextlab_list_tools to discover the native tool IDs accepted by op_cytextlab_run_tool . The companion uses CyToolsCore to manage jobs and temporary sessions. {\"parameters\":{\"text\":\"The museum opens on Tuesday.\",\"locale\":\"en\"}}",
+      "headings": [
+        {
+          "id": "connect",
+          "text": "Connect over stdio",
+          "level": 2
+        },
+        {
+          "id": "jobs",
+          "text": "Submit and read an analysis",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1"
+      ],
+      "languages": [
+        "json"
+      ],
+      "code": "{\"parameters\":{\"text\":\"The museum opens on Tuesday.\",\"locale\":\"en\"}}",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "models",
+      "title": "Model installation",
+      "description": "Install a detector, resume transfers and choose download storage.",
+      "section": "User guide",
+      "parent": "overview",
+      "order": 2,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"install\">Install a detector<a class=\"heading-anchor\" href=\"#/en/models/install\" aria-label=\"Link to Install a detector\">#</a></h2><p>Open <strong>Models</strong>, choose <strong>Download or resume</strong> for ALMAnaCH or DetectRL-X, and wait for verification. Each model uses about 1.12 GB for its weights and tokenizer. The two models install independently. <a href=\"https://huggingface.co/almanach/xlmr-chatgptdetect-noisy\" target=\"_blank\" rel=\"noopener noreferrer\">ALMAnaCH model card</a> · <a href=\"https://huggingface.co/WUJUNCHAO/DetectRL-X-XLM-RoBERTa-Detector-All\" target=\"_blank\" rel=\"noopener noreferrer\">DetectRL-X model card</a></p>\n<p>Installed models live under <code>data/models/</code> in the application folder. For a temporary override, both executables accept <code>--model-cache DIR</code>. The model panel requires XLM-R support. Installation requires HTTPS download support.</p>\n<h2 id=\"storage\">Choose download storage<a class=\"heading-anchor\" href=\"#/en/models/storage\" aria-label=\"Link to Choose download storage\">#</a></h2><p>Open <strong>Options → Installation storage</strong>. Select <strong>Local to CyTextLab</strong> to use the application&#39;s <code>runtime/download-cache/</code>, or select <strong>Shared folder</strong> and choose a location. Save and restart the app. The shared setting controls the download cache. Installed weights stay in <code>data/models/</code>.</p>\n<p>Use <strong>Pause download</strong> during transfer. <strong>Download or resume</strong> reuses compatible partial files in the same cache. The installer checks sizes and pinned SHA-256 values before publishing a model revision.</p>\n<h2 id=\"interpret\">Interpret a detection result<a class=\"heading-anchor\" href=\"#/en/models/interpret\" aria-label=\"Link to Interpret a detection result\">#</a></h2><p>Select a detector in <strong>Tools</strong> after analyzing the document. A result includes the model revision, score, threshold and evaluated word count. The desktop tools abstain on texts below 50 words and divide long inputs into windows. Treat each score as a signal to review alongside the source and context. False positives and missed detections vary with the corpus and threshold.</p>\n",
+      "text": "Install a detector # Open Models , choose Download or resume for ALMAnaCH or DetectRL-X, and wait for verification. Each model uses about 1.12 GB for its weights and tokenizer. The two models install independently. ALMAnaCH model card · DetectRL-X model card Installed models live under data/models/ in the application folder. For a temporary override, both executables accept --model-cache DIR . The model panel requires XLM-R support. Installation requires HTTPS download support. Choose download storage # Open Options → Installation storage . Select Local to CyTextLab to use the application's runtime/download-cache/ , or select Shared folder and choose a location. Save and restart the app. The shared setting controls the download cache. Installed weights stay in data/models/ . Use Pause download during transfer. Download or resume reuses compatible partial files in the same cache. The installer checks sizes and pinned SHA-256 values before publishing a model revision. Interpret a detection result # Select a detector in Tools after analyzing the document. A result includes the model revision, score, threshold and evaluated word count. The desktop tools abstain on texts below 50 words and divide long inputs into windows. Treat each score as a signal to review alongside the source and context. False positives and missed detections vary with the corpus and threshold.",
+      "headings": [
+        {
+          "id": "install",
+          "text": "Install a detector",
+          "level": 2
+        },
+        {
+          "id": "storage",
+          "text": "Choose download storage",
+          "level": 2
+        },
+        {
+          "id": "interpret",
+          "text": "Interpret a detection result",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "https://huggingface.co/almanach/xlmr-chatgptdetect-noisy",
+        "https://huggingface.co/WUJUNCHAO/DetectRL-X-XLM-RoBERTa-Detector-All"
+      ],
+      "kind": "guide"
+    },
+    {
+      "id": "overview",
+      "title": "CyTextLab manual",
+      "description": "Start the desktop application and analyze a text.",
+      "section": "User guide",
+      "order": 0,
+      "revision": "1",
+      "locale": "en",
+      "html": "<p>CyTextLab is a local text-analysis workspace for reviewing documents, comparing passages and examining Unicode. The Windows application offers English and French interface labels through <strong>Language</strong>.</p>\n<h2 id=\"getting-started\">Analyze a document<a class=\"heading-anchor\" href=\"#/en/overview/getting-started\" aria-label=\"Link to Analyze a document\">#</a></h2><ol>\n<li>Run <code>bin/CyTextLab.exe</code> from the installed package.</li>\n<li>Use the folder icon to open a TXT or Markdown file, or paste text into <strong>Source text</strong>.</li>\n<li>Select <strong>Analyze</strong> and open <strong>Overview</strong> for counts, average sentence length and the source fingerprint.</li>\n<li>Use the save icon to export a JSON report.</li>\n</ol>\n<p>Continue with <a href=\"#/en/analysis\">analysis and reports</a>, <a href=\"#/en/models\">model installation</a> or <a href=\"#/en/mcp\">MCP clients</a>.</p>\n",
+      "text": "CyTextLab is a local text-analysis workspace for reviewing documents, comparing passages and examining Unicode. The Windows application offers English and French interface labels through Language . Analyze a document # Run bin/CyTextLab.exe from the installed package. Use the folder icon to open a TXT or Markdown file, or paste text into Source text . Select Analyze and open Overview for counts, average sentence length and the source fingerprint. Use the save icon to export a JSON report. Continue with analysis and reports , model installation or MCP clients .",
+      "headings": [
+        {
+          "id": "getting-started",
+          "text": "Analyze a document",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "#/en/analysis",
+        "#/en/models",
+        "#/en/mcp"
+      ],
+      "kind": "guide"
+    },
+    {
+      "id": "analysis",
+      "title": "Analyses et rapports",
+      "description": "Lire les fréquences, la structure, les observations Unicode et les indices de lisibilité.",
+      "section": "Guide utilisateur",
+      "parent": "overview",
+      "order": 1,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"results\">Explorer les résultats<a class=\"heading-anchor\" href=\"#/fr/analysis/results\" aria-label=\"Lien vers Explorer les résultats\">#</a></h2><ul>\n<li><strong>Fréquences</strong> affiche les effectifs et les taux pour 1 000 mots.</li>\n<li><strong>Structure</strong> affiche les blocs et leurs intervalles en octets dans le texte extrait en UTF-8. Les titres Markdown, les listes, les citations et les blocs de code sont identifiés par leur type.</li>\n<li><strong>Unicode</strong> affiche les observations sur les caractères, leurs points de code et leur position en octets.</li>\n<li><strong>Outils</strong> exécute un outil enregistré. Dans le paquet Windows qui inclut le plugin de lisibilité française, choisissez Kandel–Moles, Gunning–Conquet ou LIX. Un score Kandel–Moles plus élevé indique une lecture estimée plus facile. Pour Gunning–Conquet et LIX, un score plus élevé indique une difficulté estimée plus grande.</li>\n</ul>\n<h2 id=\"report\">Enregistrer un rapport<a class=\"heading-anchor\" href=\"#/fr/analysis/report\" aria-label=\"Lien vers Enregistrer un rapport\">#</a></h2><p>Le rapport JSON contient l’empreinte SHA-256 de la source, les paramètres d’analyse, les versions du moteur et les résultats. Importez un fichier pour identifier ses octets d’origine dans le rapport. Une modification du texte crée une nouvelle source pour l’analyse suivante. Conservez le fichier d’origine pour pouvoir reproduire l’analyse.</p>\n",
+      "text": "Explorer les résultats # Fréquences affiche les effectifs et les taux pour 1 000 mots. Structure affiche les blocs et leurs intervalles en octets dans le texte extrait en UTF-8. Les titres Markdown, les listes, les citations et les blocs de code sont identifiés par leur type. Unicode affiche les observations sur les caractères, leurs points de code et leur position en octets. Outils exécute un outil enregistré. Dans le paquet Windows qui inclut le plugin de lisibilité française, choisissez Kandel–Moles, Gunning–Conquet ou LIX. Un score Kandel–Moles plus élevé indique une lecture estimée plus facile. Pour Gunning–Conquet et LIX, un score plus élevé indique une difficulté estimée plus grande. Enregistrer un rapport # Le rapport JSON contient l’empreinte SHA-256 de la source, les paramètres d’analyse, les versions du moteur et les résultats. Importez un fichier pour identifier ses octets d’origine dans le rapport. Une modification du texte crée une nouvelle source pour l’analyse suivante. Conservez le fichier d’origine pour pouvoir reproduire l’analyse.",
+      "headings": [
+        {
+          "id": "results",
+          "text": "Explorer les résultats",
+          "level": 2
+        },
+        {
+          "id": "report",
+          "text": "Enregistrer un rapport",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "ba118708d762"
+    },
+    {
+      "id": "library",
+      "title": "Bibliothèque C++20",
+      "description": "Intégrer le moteur et retrouver les API publiques.",
+      "section": "Intégrations",
+      "order": 4,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"embed\">Intégrer le moteur<a class=\"heading-anchor\" href=\"#/fr/library/embed\" aria-label=\"Lien vers Intégrer le moteur\">#</a></h2><p>Liez <code>CyTextLab::CyTextLab</code> et incluez <code>&lt;cytextlab/cytextlab.hpp&gt;</code>. Créez un <code>Document</code> depuis du texte ou un fichier. Les octets d’origine et leur empreinte SHA-256 restent accessibles. Le lecteur natif accepte UTF-8, UTF-8 avec marque d’ordre des octets et UTF-16 avec cette marque.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>cpp</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-cpp\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token macro property\"><span class=\"token directive-hash\">#</span><span class=\"token directive keyword\">include</span> <span class=\"token string\">&lt;cytextlab/cytextlab.hpp></span></span></span><span class=\"code-line\" id=\"L2\" data-line=\"2\"> </span><span class=\"code-line\" id=\"L3\" data-line=\"3\"><span class=\"token keyword\">auto</span> document <span class=\"token operator\">=</span> cytextlab<span class=\"token double-colon punctuation\">::</span><span class=\"token class-name\">Document</span><span class=\"token double-colon punctuation\">::</span><span class=\"token function\">from_text</span><span class=\"token punctuation\">(</span><span class=\"token string\">\"Le musée ouvre mardi.\"</span><span class=\"token punctuation\">,</span> <span class=\"token punctuation\">{</span><span class=\"token string\">\"fr\"</span><span class=\"token punctuation\">}</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L4\" data-line=\"4\"><span class=\"token keyword\">auto</span> summary <span class=\"token operator\">=</span> cytextlab<span class=\"token double-colon punctuation\">::</span><span class=\"token function\">statistics</span><span class=\"token punctuation\">(</span>document<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"L5\" data-line=\"5\"><span class=\"token keyword\">auto</span> json <span class=\"token operator\">=</span> cytextlab<span class=\"token double-colon punctuation\">::</span><span class=\"token function\">report_json</span><span class=\"token punctuation\">(</span>document<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span></code></pre></div><h2 id=\"api\">Trouver une API<a class=\"heading-anchor\" href=\"#/fr/library/api\" aria-label=\"Lien vers Trouver une API\">#</a></h2><table>\n<thead>\n<tr>\n<th>Tâche</th>\n<th>API publiques</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Compter et explorer les termes</td>\n<td><code>statistics</code>, <code>frequencies</code>, <code>ngrams</code>, <code>concordance</code>, <code>collocates</code></td>\n</tr>\n<tr>\n<td>Comparer des textes</td>\n<td><code>diff</code>, <code>shared_passages</code>, <code>style_profile</code>, <code>style_distance</code>, <code>burrows_delta</code></td>\n</tr>\n<tr>\n<td>Examiner ou exporter</td>\n<td><code>inspect_unicode</code>, <code>sha256</code>, <code>report_json</code>, <code>frequencies_csv</code></td>\n</tr>\n<tr>\n<td>Gérer les outils d’analyse</td>\n<td><code>ToolRegistry</code>, <code>ToolInfo</code>, ABI des plugins Windows</td>\n</tr>\n</tbody></table>\n<p>Un <code>Span</code> est un intervalle semi-ouvert en octets dans le texte extrait en UTF-8. Utilisez l’API du document pour retrouver le passage correspondant. La cible facultative <code>CyTextLab::UI</code> fournit un panneau CyUI pour une application ImGui existante.</p>\n",
+      "text": "Intégrer le moteur # Liez CyTextLab::CyTextLab et incluez <cytextlab/cytextlab.hpp> . Créez un Document depuis du texte ou un fichier. Les octets d’origine et leur empreinte SHA-256 restent accessibles. Le lecteur natif accepte UTF-8, UTF-8 avec marque d’ordre des octets et UTF-16 avec cette marque. cpp Copier # include <cytextlab/cytextlab.hpp> auto document = cytextlab :: Document :: from_text ( \"Le musée ouvre mardi.\" , { \"fr\" } ) ; auto summary = cytextlab :: statistics ( document ) ; auto json = cytextlab :: report_json ( document ) ; Trouver une API # Tâche API publiques Compter et explorer les termes statistics , frequencies , ngrams , concordance , collocates Comparer des textes diff , shared_passages , style_profile , style_distance , burrows_delta Examiner ou exporter inspect_unicode , sha256 , report_json , frequencies_csv Gérer les outils d’analyse ToolRegistry , ToolInfo , ABI des plugins Windows Un Span est un intervalle semi-ouvert en octets dans le texte extrait en UTF-8. Utilisez l’API du document pour retrouver le passage correspondant. La cible facultative CyTextLab::UI fournit un panneau CyUI pour une application ImGui existante. #include <cytextlab/cytextlab.hpp> auto document = cytextlab::Document::from_text(\"Le musée ouvre mardi.\", {\"fr\"}); auto summary = cytextlab::statistics(document); auto json = cytextlab::report_json(document);",
+      "headings": [
+        {
+          "id": "embed",
+          "text": "Intégrer le moteur",
+          "level": 2
+        },
+        {
+          "id": "api",
+          "text": "Trouver une API",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "languages": [
+        "cpp"
+      ],
+      "code": "#include <cytextlab/cytextlab.hpp>\n\nauto document = cytextlab::Document::from_text(\"Le musée ouvre mardi.\", {\"fr\"});\nauto summary = cytextlab::statistics(document);\nauto json = cytextlab::report_json(document);",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "f4c706b64060"
+    },
+    {
+      "id": "mcp",
+      "title": "Connecter un client MCP",
+      "description": "Lancer le compagnon MCP local et lire les résultats d’une tâche d’analyse.",
+      "section": "Intégrations",
+      "order": 3,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"connect\">Se connecter sur stdio<a class=\"heading-anchor\" href=\"#/fr/mcp/connect\" aria-label=\"Lien vers Se connecter sur stdio\">#</a></h2><p>Configurez le client pour lancer l’exécutable installé <code>bin/CyTextLabMCP.exe</code> avec l’argument <code>--stdio</code>. Indiquez son chemin absolu sur votre machine. Utilisez <code>tools/list</code> pour découvrir les outils disponibles.</p>\n<h2 id=\"jobs\">Soumettre et lire une analyse<a class=\"heading-anchor\" href=\"#/fr/mcp/jobs\" aria-label=\"Lien vers Soumettre et lire une analyse\">#</a></h2><p>Appelez <code>op_cytextlab_analyze</code> avec un objet <code>parameters</code>.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>json</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-json\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token punctuation\">{</span><span class=\"token property\">\"parameters\"</span><span class=\"token operator\">:</span><span class=\"token punctuation\">{</span><span class=\"token property\">\"text\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"Le musée ouvre mardi.\"</span><span class=\"token punctuation\">,</span><span class=\"token property\">\"locale\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"fr\"</span><span class=\"token punctuation\">}</span><span class=\"token punctuation\">}</span></span></code></pre></div><p>Récupérez le <code>jobId</code> retourné et interrogez <code>cy_get_job</code> jusqu’à la fin de la tâche. Avec l’état <code>Completed</code>, lisez <code>outputs</code>. En cas d’échec, consultez l’erreur de la tâche.</p>\n<p>Utilisez <code>op_cytextlab_compare</code> pour obtenir la distance stylistique et les passages communs. <code>op_cytextlab_list_tools</code> répertorie les identifiants natifs acceptés par <code>op_cytextlab_run_tool</code>. Le compagnon s’appuie sur CyToolsCore pour gérer les tâches et les sessions temporaires.</p>\n",
+      "text": "Se connecter sur stdio # Configurez le client pour lancer l’exécutable installé bin/CyTextLabMCP.exe avec l’argument --stdio . Indiquez son chemin absolu sur votre machine. Utilisez tools/list pour découvrir les outils disponibles. Soumettre et lire une analyse # Appelez op_cytextlab_analyze avec un objet parameters . json Copier { \"parameters\" : { \"text\" : \"Le musée ouvre mardi.\" , \"locale\" : \"fr\" } } Récupérez le jobId retourné et interrogez cy_get_job jusqu’à la fin de la tâche. Avec l’état Completed , lisez outputs . En cas d’échec, consultez l’erreur de la tâche. Utilisez op_cytextlab_compare pour obtenir la distance stylistique et les passages communs. op_cytextlab_list_tools répertorie les identifiants natifs acceptés par op_cytextlab_run_tool . Le compagnon s’appuie sur CyToolsCore pour gérer les tâches et les sessions temporaires. {\"parameters\":{\"text\":\"Le musée ouvre mardi.\",\"locale\":\"fr\"}}",
+      "headings": [
+        {
+          "id": "connect",
+          "text": "Se connecter sur stdio",
+          "level": 2
+        },
+        {
+          "id": "jobs",
+          "text": "Soumettre et lire une analyse",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1"
+      ],
+      "languages": [
+        "json"
+      ],
+      "code": "{\"parameters\":{\"text\":\"Le musée ouvre mardi.\",\"locale\":\"fr\"}}",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "09b4a9cc6d53"
+    },
+    {
+      "id": "models",
+      "title": "Installation des modèles",
+      "description": "Installer un détecteur, reprendre un transfert et choisir le cache de téléchargement.",
+      "section": "Guide utilisateur",
+      "parent": "overview",
+      "order": 2,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"install\">Installer un détecteur<a class=\"heading-anchor\" href=\"#/fr/models/install\" aria-label=\"Lien vers Installer un détecteur\">#</a></h2><p>Ouvrez <strong>Modèles</strong>, choisissez <strong>Télécharger ou reprendre</strong> pour ALMAnaCH ou DetectRL-X, puis attendez la vérification. Les poids et le tokenizer occupent environ 1,12 Go par modèle. Les deux modèles s’installent séparément. <a href=\"https://huggingface.co/almanach/xlmr-chatgptdetect-noisy\" target=\"_blank\" rel=\"noopener noreferrer\">Fiche ALMAnaCH</a> · <a href=\"https://huggingface.co/WUJUNCHAO/DetectRL-X-XLM-RoBERTa-Detector-All\" target=\"_blank\" rel=\"noopener noreferrer\">Fiche DetectRL-X</a></p>\n<p>Les modèles installés se trouvent dans <code>data/models/</code>, à la racine de l’application. Les deux exécutables acceptent <code>--model-cache DIR</code> pour utiliser temporairement un autre dossier. Le panneau nécessite le moteur XLM-R. L’installation nécessite la prise en charge des téléchargements HTTPS.</p>\n<h2 id=\"storage\">Choisir le cache de téléchargement<a class=\"heading-anchor\" href=\"#/fr/models/storage\" aria-label=\"Lien vers Choisir le cache de téléchargement\">#</a></h2><p>Ouvrez <strong>Options → Stockage de l’installation</strong>. Choisissez <strong>Local à CyTextLab</strong> pour utiliser <code>runtime/download-cache/</code>, ou sélectionnez <strong>Dossier partagé</strong> et indiquez un emplacement. Enregistrez puis relancez l’application. Ce choix s’applique au cache de téléchargement. Les poids installés restent dans <code>data/models/</code>.</p>\n<p>Utilisez <strong>Mettre en pause</strong> pendant le transfert. <strong>Télécharger ou reprendre</strong> réutilise les fichiers partiels compatibles dans le même cache. L’installation vérifie la taille et l’empreinte SHA-256 attendues avant de rendre la révision disponible.</p>\n<h2 id=\"interpret\">Interpréter une détection<a class=\"heading-anchor\" href=\"#/fr/models/interpret\" aria-label=\"Lien vers Interpréter une détection\">#</a></h2><p>Après l’analyse, sélectionnez un détecteur dans <strong>Outils</strong>. Le résultat contient la révision du modèle, le score, le seuil et le nombre de mots évalués. Les outils s’abstiennent sous 50 mots et découpent les textes longs en fenêtres. Examinez chaque score avec la source et son contexte. Les faux positifs et les détections manquées varient selon le corpus et le seuil.</p>\n",
+      "text": "Installer un détecteur # Ouvrez Modèles , choisissez Télécharger ou reprendre pour ALMAnaCH ou DetectRL-X, puis attendez la vérification. Les poids et le tokenizer occupent environ 1,12 Go par modèle. Les deux modèles s’installent séparément. Fiche ALMAnaCH · Fiche DetectRL-X Les modèles installés se trouvent dans data/models/ , à la racine de l’application. Les deux exécutables acceptent --model-cache DIR pour utiliser temporairement un autre dossier. Le panneau nécessite le moteur XLM-R. L’installation nécessite la prise en charge des téléchargements HTTPS. Choisir le cache de téléchargement # Ouvrez Options → Stockage de l’installation . Choisissez Local à CyTextLab pour utiliser runtime/download-cache/ , ou sélectionnez Dossier partagé et indiquez un emplacement. Enregistrez puis relancez l’application. Ce choix s’applique au cache de téléchargement. Les poids installés restent dans data/models/ . Utilisez Mettre en pause pendant le transfert. Télécharger ou reprendre réutilise les fichiers partiels compatibles dans le même cache. L’installation vérifie la taille et l’empreinte SHA-256 attendues avant de rendre la révision disponible. Interpréter une détection # Après l’analyse, sélectionnez un détecteur dans Outils . Le résultat contient la révision du modèle, le score, le seuil et le nombre de mots évalués. Les outils s’abstiennent sous 50 mots et découpent les textes longs en fenêtres. Examinez chaque score avec la source et son contexte. Les faux positifs et les détections manquées varient selon le corpus et le seuil.",
+      "headings": [
+        {
+          "id": "install",
+          "text": "Installer un détecteur",
+          "level": 2
+        },
+        {
+          "id": "storage",
+          "text": "Choisir le cache de téléchargement",
+          "level": 2
+        },
+        {
+          "id": "interpret",
+          "text": "Interpréter une détection",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "https://huggingface.co/almanach/xlmr-chatgptdetect-noisy",
+        "https://huggingface.co/WUJUNCHAO/DetectRL-X-XLM-RoBERTa-Detector-All"
+      ],
+      "kind": "guide",
+      "revision": "671745b3a105"
+    },
+    {
+      "id": "overview",
+      "title": "Manuel de CyTextLab",
+      "description": "Démarrer l’application et analyser un texte.",
+      "section": "Guide utilisateur",
+      "order": 0,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<p>CyTextLab analyse les textes localement pour examiner des documents, comparer des passages et repérer des caractères Unicode. Sur Windows, le menu <strong>Langue</strong> permet de choisir l’anglais ou le français.</p>\n<h2 id=\"getting-started\">Analyser un document<a class=\"heading-anchor\" href=\"#/fr/overview/getting-started\" aria-label=\"Lien vers Analyser un document\">#</a></h2><ol>\n<li>Lancez <code>bin/CyTextLab.exe</code> depuis le paquet installé.</li>\n<li>Utilisez l’icône de dossier pour ouvrir un fichier TXT ou Markdown, ou collez du texte dans <strong>Texte source</strong>.</li>\n<li>Cliquez sur <strong>Analyser</strong>, puis ouvrez <strong>Synthèse</strong> pour consulter les effectifs, la longueur moyenne des phrases et l’empreinte de la source.</li>\n<li>Utilisez l’icône d’enregistrement pour exporter le rapport JSON.</li>\n</ol>\n<p>Consultez ensuite <a href=\"#/fr/analysis\">les analyses et les rapports</a>, <a href=\"#/fr/models\">l’installation des modèles</a> ou <a href=\"#/fr/mcp\">la connexion à un client MCP</a>.</p>\n",
+      "text": "CyTextLab analyse les textes localement pour examiner des documents, comparer des passages et repérer des caractères Unicode. Sur Windows, le menu Langue permet de choisir l’anglais ou le français. Analyser un document # Lancez bin/CyTextLab.exe depuis le paquet installé. Utilisez l’icône de dossier pour ouvrir un fichier TXT ou Markdown, ou collez du texte dans Texte source . Cliquez sur Analyser , puis ouvrez Synthèse pour consulter les effectifs, la longueur moyenne des phrases et l’empreinte de la source. Utilisez l’icône d’enregistrement pour exporter le rapport JSON. Consultez ensuite les analyses et les rapports , l’installation des modèles ou la connexion à un client MCP .",
+      "headings": [
+        {
+          "id": "getting-started",
+          "text": "Analyser un document",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "#/fr/analysis",
+        "#/fr/models",
+        "#/fr/mcp"
+      ],
+      "kind": "guide",
+      "revision": "bbe3424b8bbf"
+    }
+  ]
+}
