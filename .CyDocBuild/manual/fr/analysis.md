@@ -5,7 +5,7 @@ description: Lire les fréquences, la structure, les caractères cachés, le sty
 section: Guide utilisateur
 parent: overview
 order: 1
-sourceRevision: 2
+sourceRevision: 3
 ---
 
 ## Explorer le texte {#explore}
@@ -13,6 +13,18 @@ sourceRevision: 2
 - **Fréquences** compte les mots et les suites de deux à quatre mots, avec leur taux pour 1 000. Masquez les mots grammaticaux pour garder le vocabulaire porteur de sens, et sélectionnez une ligne pour surligner chaque occurrence.
 - **Concordance** liste chaque occurrence d’un mot ou d’une expression avec les mots qui l’entourent, ainsi que les cooccurrents.
 - **Structure** affiche les blocs, les phrases et les segments thématiques. Triez les phrases par longueur pour repérer les cas atypiques.
+
+## Statistiques et figures {#statistics}
+
+**Statistiques** trace des graphiques zoomables : molette pour zoomer (Ctrl pour l’axe vertical), bouton du milieu pour déplacer, double-clic pour réinitialiser.
+
+- **Distributions** des longueurs de mots et de phrases, avec n, moyenne, écart-type, quartiles et asymétrie, en parts ou en cumulé, à côté du document B s’il est chargé.
+- **Zipf et Heaps** : fréquence selon le rang en axes logarithmiques et croissance du vocabulaire, avec les exposants ajustés et le R².
+- **Le long du texte** : diversité lexicale, longueur des mots et des phrases, ponctuation et mots grammaticaux sur des fenêtres glissantes. Les points hors de la bande se distinguent du reste du texte.
+- **Dispersion** : où apparaissent les mots choisis, du début à la fin.
+- **Corpus** : une carte des distances de style entre les documents du dossier.
+
+Chaque graphique exporte ses données en CSV et sa figure en SVG. Le rapport d’expertise inclut les figures des distributions, de Zipf et de Heaps.
 
 ## Chercher ce que l’œil ne voit pas {#hidden}
 

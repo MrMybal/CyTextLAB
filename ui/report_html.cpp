@@ -46,7 +46,7 @@ table{border-collapse:collapse;width:100%;margin:6px 0 12px}th,td{border:1px sol
 th{background:#f2f4f7;font-weight:600}table.props th{width:30%}.badge{display:inline-block;padding:0 7px;border-radius:9px;font-size:9pt;font-weight:600}
 .warn{background:#fff1d6;color:#7a4b00}.bad{background:#ffe0e0;color:#8a1010}.ok{background:#dff5e3;color:#145c25}.info{background:#e0ecff;color:#123f80}
 .note{border-left:4px solid #7a8aa0;background:#f6f7f9;padding:8px 12px;margin:10px 0}.small{font-size:9pt;color:#5c636e}
-mark{background:#ffe08a;padding:0 1px}@media print{body{margin:0;max-width:none}h2{break-after:avoid}tr{break-inside:avoid}}
+mark{background:#ffe08a;padding:0 1px}.figure{margin:12px 0;break-inside:avoid}.figure svg{max-width:100%;height:auto}@media print{body{margin:0;max-width:none}h2{break-after:avoid}tr{break-inside:avoid}}
 )";
 
 std::string context(const Analysis& analysis, Span span) {
@@ -120,6 +120,35 @@ std::string html_report(const State& state) {
         row(out, t("MATTR (50 words)"), decimal(*stats.mattr, 3));
     }
     out << "</table>\n";
+
+    // Statistics and figures.
+    {
+        const auto figures = document_statistics(document);
+        std::optional<DocumentStatistics> other;
+        if (state.comparison) {
+            other = document_statistics(state.comparison->document);
+        }
+        const auto* b = other ? &*other : nullptr;
+        out << "<h2>" << t("Statistics") << "</h2><table><tr><th></th><th>n</th><th>" << t("Mean") << "</th><th>" << t("SD")
+            << "</th><th>" << t("Minimum") << "</th><th>Q1</th><th>" << t("Median") << "</th><th>Q3</th><th>" << t("Maximum")
+            << "</th><th>" << t("Skewness") << "</th></tr>\n";
+        const auto summary_row = [&](const std::string& label, const Summary& summary) {
+            out << "<tr><td>" << escape(label) << "</td><td>" << format_count(summary.n) << "</td><td>" << decimal(summary.mean, 2) << "</td><td>"
+                << decimal(summary.sd, 2) << "</td><td>" << decimal(summary.minimum, 0) << "</td><td>" << decimal(summary.q1, 1)
+                << "</td><td>" << decimal(summary.median, 1) << "</td><td>" << decimal(summary.q3, 1) << "</td><td>"
+                << decimal(summary.maximum, 0) << "</td><td>" << decimal(summary.skewness, 2) << "</td></tr>\n";
+        };
+        summary_row(tr("Word length (characters)"), figures.words);
+        summary_row(tr("Sentence length (words)"), figures.sentences);
+        if (b) {
+            summary_row(tr("Word length (characters)") + " (B)", b->words);
+            summary_row(tr("Sentence length (words)") + " (B)", b->sentences);
+        }
+        out << "</table>\n<div class=\"figure\">" << svg_chart(distribution_figure(figures, false, b, false)) << "</div>\n"
+            << "<div class=\"figure\">" << svg_chart(distribution_figure(figures, true, b, false)) << "</div>\n"
+            << "<div class=\"figure\">" << svg_chart(zipf_figure(figures, b)) << "</div>\n"
+            << "<div class=\"figure\">" << svg_chart(heaps_figure(figures, b)) << "</div>\n";
+    }
 
     // Findings.
     out << "<h2>" << t("Findings") << "</h2>\n";

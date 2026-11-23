@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <optional>
 #include <fstream>
 #include <stdexcept>
@@ -225,6 +226,9 @@ std::vector<std::filesystem::path> file_dialog(HWND owner, bool save, std::strin
         } else if (extension == L".tsv") {
             dialog.lpstrFilter = L"TSV (*.tsv)\0*.tsv\0\0";
             dialog.lpstrDefExt = L"tsv";
+        } else if (extension == L".svg") {
+            dialog.lpstrFilter = L"SVG (*.svg)\0*.svg\0\0";
+            dialog.lpstrDefExt = L"svg";
         } else if (extension == L".html") {
             dialog.lpstrFilter = L"HTML (*.html)\0*.html\0\0";
             dialog.lpstrDefExt = L"html";
@@ -472,7 +476,8 @@ void menu(MenuContext& context) {
         ImGui::Separator();
         static constexpr std::array pages{
             std::pair{ui::WorkspacePage::case_file, "Case file"}, std::pair{ui::WorkspacePage::source, "Source text"},
-            std::pair{ui::WorkspacePage::overview, "Overview"}, std::pair{ui::WorkspacePage::frequencies, "Frequencies"},
+            std::pair{ui::WorkspacePage::overview, "Overview"}, std::pair{ui::WorkspacePage::statistics, "Statistics"},
+            std::pair{ui::WorkspacePage::frequencies, "Frequencies"},
             std::pair{ui::WorkspacePage::concordance, "Concordance"}, std::pair{ui::WorkspacePage::structure, "Structure"},
             std::pair{ui::WorkspacePage::unicode, "Hidden characters"}, std::pair{ui::WorkspacePage::stylometry, "Stylometry"},
             std::pair{ui::WorkspacePage::attribution, "Author attribution"},
@@ -570,7 +575,7 @@ struct Options {
 };
 
 std::optional<ui::WorkspacePage> page_named(std::string_view name) {
-    static constexpr std::array names{"case", "source", "overview", "frequencies", "concordance", "structure", "unicode",
+    static constexpr std::array names{"case", "source", "overview", "statistics", "frequencies", "concordance", "structure", "unicode",
                                       "stylometry", "attribution", "comparison", "crypto", "ai", "tools"};
     for (std::size_t index = 0; index < names.size(); ++index) {
         if (name == names[index]) {
@@ -673,8 +678,9 @@ int run(HINSTANCE instance, int show, const Options& options) {
     if (!options.comparison.empty()) {
         workspace.open_comparison(options.comparison);
     }
-    if (const auto page = page_named(options.page)) {
-        workspace.show_page(*page);
+    const auto colon = options.page.find(':');
+    if (const auto page = page_named(options.page.substr(0, colon))) {
+        workspace.show_page(*page, colon == std::string::npos ? 0 : std::atoi(options.page.c_str() + colon + 1));
     }
     if (!options.export_html.empty()) {
         write_file(options.export_html, workspace.expert_report());

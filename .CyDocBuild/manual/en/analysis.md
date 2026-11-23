@@ -5,7 +5,7 @@ description: Read frequencies, structure, hidden characters, style, comparisons 
 section: User guide
 parent: overview
 order: 1
-revision: 2
+revision: 3
 ---
 
 ## Explore the text {#explore}
@@ -13,6 +13,18 @@ revision: 2
 - **Frequencies** counts words and sequences of two to four words, with their rate per 1,000. Hide function words to keep the vocabulary that carries meaning, and select a row to highlight every occurrence.
 - **Concordance** lists each occurrence of a word or phrase with the words around it, and the collocates that occur nearby.
 - **Structure** shows blocks, sentences and topic segments. Sort sentences by length to find outliers.
+
+## Statistics and figures {#statistics}
+
+**Statistics** draws zoomable charts: wheel to zoom (Ctrl for the vertical axis), middle button to pan, double-click to reset.
+
+- **Distributions** of word and sentence lengths, with n, mean, standard deviation, quartiles and skewness, as shares or cumulative, beside document B when one is loaded.
+- **Zipf and Heaps**: frequency by rank on logarithmic axes and vocabulary growth, with the fitted exponents and R².
+- **Along the text**: lexical diversity, word and sentence length, punctuation and function words over sliding windows. Points outside the band stand out from the rest of the text.
+- **Dispersion**: where chosen words occur from start to end.
+- **Corpus**: a map of style distances between the documents of the case file.
+
+Each chart exports its data as CSV and its figure as SVG. The expert report includes the distributions, Zipf and Heaps figures.
 
 ## Look for what the eye does not see {#hidden}
 

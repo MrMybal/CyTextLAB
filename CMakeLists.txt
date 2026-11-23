@@ -4,6 +4,14 @@ project(CyTextLab VERSION 0.1.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
+# A localized MSVC writes its /showIncludes prefix in the console code page. Ninja then misses every header
+# dependency unless the build runs in the code page CMake saw at configure time.
+if(CMAKE_GENERATOR MATCHES "Ninja" AND MSVC AND CMAKE_CL_SHOWINCLUDES_PREFIX MATCHES "[^ -~]")
+    message(WARNING "The compiler reports included headers with a localized prefix. Run the build from a UTF-8 "
+                    "console (chcp 65001) so that Ninja tracks header dependencies; otherwise a header change does "
+                    "not rebuild the files that include it.")
+endif()
+
 find_package(ICU 67 REQUIRED COMPONENTS uc i18n)
 find_package(Threads REQUIRED)
 option(CYTEXTLAB_BUILD_TESTS "Build CyTextLab tests" ${PROJECT_IS_TOP_LEVEL})

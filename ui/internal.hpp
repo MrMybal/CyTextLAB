@@ -7,6 +7,7 @@
 #include "cytextlab/extract.hpp"
 #include "cytextlab/forensics.hpp"
 #include "cytextlab/report.hpp"
+#include "stats.hpp"
 
 #include <cyui/Core.h>
 #include <nlohmann/json.hpp>
@@ -177,8 +178,8 @@ TextViewResult text_view(const char* id, TextViewState& state, std::string_view 
 // ---- Workspace state ----------------------------------------------------------------------------
 
 enum class Page : int {
-    case_file, source, overview, frequencies, concordance, structure, unicode, stylometry, attribution, comparison,
-    crypto, ai, tools, count
+    case_file, source, overview, statistics, frequencies, concordance, structure, unicode, stylometry, attribution,
+    comparison, crypto, ai, tools, count
 };
 
 // ---- Case file ---------------------------------------------------------------------------------------
@@ -223,6 +224,19 @@ struct CaseFile {
     bool dirty{};
     std::uint64_t next_id{1};
     std::size_t revision{};
+};
+
+// A zoomable chart and the view it returns to on a double click.
+struct Chart {
+    cyui::PlotState state;
+    cyui::Axis x;
+    cyui::Axis y;
+    std::uint64_t key{~0ull};
+};
+
+enum ChartId : std::size_t {
+    chart_word_lengths, chart_sentence_lengths, chart_zipf, chart_heaps, chart_diversity, chart_word_length,
+    chart_sentence_length, chart_punctuation, chart_function_words, chart_dispersion, chart_style, chart_count
 };
 
 struct CryptoCache {
@@ -364,6 +378,25 @@ struct State {
     std::string crypto_output_label;
     CryptoCache crypto;
 
+    // Statistics.
+    std::shared_ptr<const DocumentStatistics> document_stats;
+    std::size_t document_stats_revision{~std::size_t{}};
+    std::shared_ptr<const DocumentStatistics> comparison_stats;
+    std::size_t comparison_stats_revision{~std::size_t{}};
+    int stats_view{};
+    bool stats_cumulative{};
+    bool stats_compare{true};
+    int window_words{200};
+    std::optional<WindowSeries> windows;
+    std::uint64_t windows_key{~0ull};
+    std::array<char, 256> dispersion_words{};
+    std::optional<Dispersion> dispersion_data;
+    std::uint64_t dispersion_key{~0ull};
+    std::vector<float> corpus_matrix;
+    std::vector<std::string> corpus_names;
+    std::uint64_t corpus_key{~0ull};
+    std::array<Chart, chart_count> charts;
+
     // Viewer search.
     std::array<char, 128> search{};
     std::vector<Span> search_hits;
@@ -418,6 +451,14 @@ void hidden_tabs(State& state, const Analysis& analysis);
 void draw_case(State& state);
 void draw_attribution(State& state, const Analysis& analysis);
 void draw_crypto(State& state, const Analysis& analysis);
+void draw_statistics(State& state, const Analysis& analysis);
+// Report figures, shared by the statistics view's SVG export and the HTML report.
+[[nodiscard]] SvgChart distribution_figure(const DocumentStatistics& stats, bool sentences, const DocumentStatistics* other,
+                                           bool cumulative);
+[[nodiscard]] SvgChart zipf_figure(const DocumentStatistics& stats, const DocumentStatistics* other);
+[[nodiscard]] SvgChart heaps_figure(const DocumentStatistics& stats, const DocumentStatistics* other);
+[[nodiscard]] std::shared_ptr<const DocumentStatistics> statistics_of(State& state, const Analysis& analysis);
+[[nodiscard]] std::string decimal_text(double value, int digits);
 void annotation_dialog(State& state);
 void begin_annotation(State& state, Span span, std::string context);
 void new_case(State& state);

@@ -27,6 +27,7 @@ enum class WorkspacePage {
     case_file,
     source,
     overview,
+    statistics,
     frequencies,
     concordance,
     structure,
@@ -75,6 +76,8 @@ public:
     void analyze();
     void command(WorkspaceCommand command);
     void show_page(WorkspacePage page);
+    // Opens a page on one of its tabs (statistics, hidden characters, structure, comparison), counted from 0.
+    void show_page(WorkspacePage page, int tab);
     [[nodiscard]] const Document* analyzed_document() const noexcept;
     [[nodiscard]] std::string report() const;
     // The printable HTML expert report of the analyzed document.

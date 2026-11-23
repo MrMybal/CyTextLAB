@@ -234,21 +234,9 @@ void start_style(State& state, const std::shared_ptr<const Analysis>& analysis) 
 }
 
 void style_chart(State& state, const Analysis& analysis, const StyleResult& style) {
-    const auto& p = cyui::palette();
     const auto& changes = style.changes;
-    const float width = ImGui::GetContentRegionAvail().x;
-    const float height = cyui::dp(150);
-    const auto origin = ImGui::GetCursorScreenPos();
-    ImGui::InvisibleButton("##style_chart", ImVec2(width, height));
-    const bool hovered = ImGui::IsItemHovered();
-    const bool clicked = ImGui::IsItemClicked();
-    auto* list = ImGui::GetWindowDrawList();
-    list->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + height), p.bg0, cyui::dp(4));
-    list->AddRect(origin, ImVec2(origin.x + width, origin.y + height), p.line, cyui::dp(4));
-    double largest = 0.0;
     double mean = 0.0;
     for (const auto& change : changes) {
-        largest = std::max(largest, change.distance);
         mean += change.distance;
     }
     mean /= static_cast<double>(changes.size());
@@ -258,56 +246,84 @@ void style_chart(State& state, const Analysis& analysis, const StyleResult& styl
     }
     const double deviation = std::sqrt(variance / static_cast<double>(changes.size()));
     const double threshold = mean + 2.0 * deviation;
-    largest = std::max(largest * 1.1, 1e-6);
     const auto size = static_cast<double>(std::max<std::size_t>(1, analysis.document.text().size()));
-    const float pad = cyui::dp(6);
-    const auto to_x = [&](std::size_t offset) {
-        return origin.x + pad + static_cast<float>(static_cast<double>(offset) / size) * (width - pad * 2);
-    };
-    const auto to_y = [&](double value) {
-        return origin.y + height - pad - static_cast<float>(value / largest) * (height - pad * 2);
-    };
-    const float threshold_y = to_y(threshold);
-    for (float x = origin.x + pad; x < origin.x + width - pad; x += cyui::dp(8)) {
-        list->AddLine(ImVec2(x, threshold_y), ImVec2(x + cyui::dp(4), threshold_y), cyui::alpha(p.warning, 0.6f), cyui::dp(1));
-    }
-    std::vector<ImVec2> points;
-    points.reserve(changes.size());
-    for (const auto& change : changes) {
-        points.emplace_back(to_x(change.after.begin), to_y(change.distance));
-    }
-    list->AddPolyline(points.data(), static_cast<int>(points.size()), p.accent, 0, cyui::dp(1.5f));
-    int nearest = -1;
-    float nearest_distance = FLT_MAX;
-    const auto mouse = ImGui::GetMousePos();
+    std::vector<cyui::Point> curve;
+    std::vector<cyui::Point> peaks;
+    std::vector<std::size_t> peak_index;
+    double largest = 0.0;
     for (std::size_t index = 0; index < changes.size(); ++index) {
-        const bool peak = changes[index].distance > threshold && deviation > 0;
-        if (peak) {
-            list->AddCircleFilled(points[index], cyui::dp(3.5f), p.warning);
-        }
-        if (static_cast<int>(index) == state.style_selected) {
-            list->AddCircle(points[index], cyui::dp(6), p.accent, 0, cyui::dp(2));
-        }
-        const float distance = std::abs(points[index].x - mouse.x);
-        if (distance < nearest_distance) {
-            nearest_distance = distance;
-            nearest = static_cast<int>(index);
+        const cyui::Point point{100.0 * static_cast<double>(changes[index].after.begin) / size, changes[index].distance};
+        curve.push_back(point);
+        largest = std::max(largest, point.y);
+        if (deviation > 0 && point.y > threshold) {
+            peaks.push_back(point);
+            peak_index.push_back(index);
         }
     }
-    if (hovered && nearest >= 0) {
-        const auto& change = changes[static_cast<std::size_t>(nearest)];
-        list->AddLine(ImVec2(points[static_cast<std::size_t>(nearest)].x, origin.y),
-                      ImVec2(points[static_cast<std::size_t>(nearest)].x, origin.y + height), cyui::alpha(p.text, 0.25f));
+    const auto label_distance = tr("Style distance");
+    const auto label_peaks = tr("Shifts above the threshold");
+    const std::vector<cyui::PlotSeries> series{
+        {1, label_distance.c_str(), cyui::ArrayView<cyui::Point>(curve), cyui::PlotStyle::line, 0},
+        {2, label_peaks.c_str(), cyui::ArrayView<cyui::Point>(peaks), cyui::PlotStyle::points, 1},
+    };
+    cyui::PlotOptions options;
+    options.crosshair = false;
+    options.formatX = [](double value) { return decimal_text(value, 0) + " %"; };
+    options.formatY = [](double value) { return decimal_text(value, 3); };
+    options.drawBackground = [threshold](const cyui::Rect& rect, const cyui::PlotState& view) {
+        auto* list = ImGui::GetWindowDrawList();
+        const auto y = rect.max.y - static_cast<float>(view.y.fraction(threshold)) * (rect.max.y - rect.min.y);
+        for (float x = rect.min.x; x < rect.max.x; x += cyui::dp(8)) {
+            list->AddLine(ImVec2(x, y), ImVec2(std::min(rect.max.x, x + cyui::dp(4)), y), cyui::alpha(cyui::palette().warning, 0.7f),
+                          cyui::dp(1));
+        }
+    };
+    auto& chart = state.charts[chart_style];
+    const auto key = mix_key(state.revision, style.window * 131 + style.step);
+    const cyui::Axis x{{0, 100}, false};
+    const cyui::Axis y{{0, std::max(largest * 1.1, 1e-6)}, false};
+    if (chart.key != key) {
+        chart.x = x;
+        chart.y = y;
+        chart.state.x = x;
+        chart.state.y = y;
+        chart.key = key;
+    }
+    {
+        const cyui::ScopedFont font(nullptr, 0.85f);
+        cyui::textFaint("%s", tr("Style distance (0 = identical)").c_str());
+    }
+    const auto result = cyui::plot("##style_chart", chart.state, cyui::ArrayView<cyui::PlotSeries>(series), ImVec2(-1, cyui::dp(180)), options);
+    if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+        chart.state.x = chart.x;
+        chart.state.y = chart.y;
+    }
+    std::size_t nearest = 0;
+    double best = DBL_MAX;
+    for (std::size_t index = 0; index < curve.size(); ++index) {
+        const auto distance = std::abs(curve[index].x - result.mouse.x);
+        if (distance < best) {
+            best = distance;
+            nearest = index;
+        }
+    }
+    if (result.series == 2 && result.index < peak_index.size()) {
+        nearest = peak_index[result.index];
+    }
+    if (result.hovered && nearest < changes.size()) {
+        const auto& change = changes[nearest];
         ImGui::SetTooltip("%s %zu  ·  %s %s\n%s", tr("Line").c_str(), analysis.position(change.after.begin).first,
-                          tr("distance").c_str(), number(change.distance, 3).c_str(), tr("Click to show this shift").c_str());
-        if (clicked) {
-            state.style_selected = nearest;
+                          tr("distance").c_str(), decimal_text(change.distance, 3).c_str(), tr("Click to show this shift").c_str());
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
+            state.style_selected = static_cast<int>(nearest);
             state.select(change.after, change.before);
         }
     }
-    const cyui::ScopedFont font(nullptr, 0.8f);
-    const auto legend = tr("Dashed line: mean + 2 standard deviations. Orange points rise above it.");
-    list->AddText(ImVec2(origin.x + pad, origin.y + pad * 0.5f), p.textFaint, legend.c_str());
+    const cyui::ScopedFont font(nullptr, 0.85f);
+    const auto caption = tr("Position in the text (%)");
+    cyui::alignRight(ImGui::CalcTextSize(caption.c_str()).x);
+    cyui::textFaint("%s", caption.c_str());
+    cyui::textFaint("%s", tr("Dashed line: mean + 2 standard deviations. Wheel: zoom · double-click: reset.").c_str());
 }
 
 } // namespace

@@ -279,7 +279,7 @@ std::string excerpt(std::string_view text, std::size_t max_bytes) {
         }
         const auto byte = static_cast<unsigned char>(text[index]);
         if (byte == '\n') {
-            result += " \xe2\x86\xb5 ";
+            result += " \xc2\xb6 ";
         } else if (byte == '\r') {
             continue;
         } else if (byte == '\t') {

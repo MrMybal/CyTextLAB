@@ -46,6 +46,60 @@ void code_points(std::string_view text, Action action) {
     }
 }
 
+// Hard-wrapped text (plain-text exports, e-mails, Project Gutenberg) breaks lines inside sentences, and ICU
+// ends a sentence at every line break. For sentence boundaries only, a single line break inside a paragraph
+// reads as a space. Blank lines, indented lines, list items, quotations, headings and dialogue lines keep
+// their break. The copy has the same length, so every byte offset stays valid.
+std::string unwrap_lines(std::string_view text) {
+    std::string result(text);
+    const auto starts_block = [&](std::size_t at) {
+        if (at >= text.size()) {
+            return true;
+        }
+        const auto rest = text.substr(at);
+        const char first = rest.front();
+        if (first == '\n' || first == '\r' || first == ' ' || first == '\t' || first == '-' || first == '*' ||
+            first == '+' || first == '>' || first == '#' || first == '|' || first == '=' || first == '_') {
+            return true;
+        }
+        if (rest.starts_with("\xe2\x80\x94") || rest.starts_with("\xe2\x80\x93") || rest.starts_with("\xe2\x80\xa2") ||
+            rest.starts_with("\xc2\xab")) {
+            return true;
+        }
+        std::size_t digits = 0;
+        while (digits < rest.size() && rest[digits] >= '0' && rest[digits] <= '9') {
+            ++digits;
+        }
+        return digits && digits + 1 < rest.size() && (rest[digits] == '.' || rest[digits] == ')') && rest[digits + 1] == ' ';
+    };
+    for (std::size_t index = 0; index < text.size(); ++index) {
+        if (text[index] != '\n') {
+            continue;
+        }
+        auto line_end = index;
+        while (line_end > 0 && text[line_end - 1] == '\r') {
+            --line_end;
+        }
+        if (line_end == 0 || text[line_end - 1] == '\n' || starts_block(index + 1)) {
+            continue;
+        }
+        // A short line (a title, a signature, a verse) ends where the author ended it.
+        auto line_start = text.rfind('\n', line_end - 1);
+        line_start = line_start == std::string_view::npos ? 0 : line_start + 1;
+        std::size_t characters = 0;
+        for (auto at = line_start; at < line_end; ++at) {
+            characters += (static_cast<unsigned char>(text[at]) & 0xc0) != 0x80 ? 1 : 0;
+        }
+        if (characters < 40) {
+            continue;
+        }
+        for (auto at = line_end; at <= index; ++at) {
+            result[at] = ' ';
+        }
+    }
+    return result;
+}
+
 template<class Action>
 void boundaries(std::string_view text, const std::string& locale, UBreakIteratorType type, Action action) {
     UErrorCode status = U_ZERO_ERROR;
@@ -332,7 +386,8 @@ Document::Document(std::string original, ExtractedText extracted, SourceInfo sou
                                rule < UBRK_WORD_NUMBER_LIMIT ? TokenKind::number : TokenKind::word});
         }
     });
-    boundaries(text_, options_.locale, UBRK_SENTENCE, [&](Span span, int32_t) {
+    const auto unwrapped = unwrap_lines(text_);
+    boundaries(unwrapped, options_.locale, UBRK_SENTENCE, [&](Span span, int32_t) {
         span = trim(text_, span);
         if (span.begin < span.end) {
             sentences_.push_back(span);

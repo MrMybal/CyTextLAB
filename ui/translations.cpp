@@ -695,6 +695,72 @@ void register_translations() {
          "indices à confronter aux autres éléments, pas des preuves. Le rapport JSON contient toutes les valeurs avec "
          "leurs positions en octets UTF-8."},
         {"Extraction", "Extraction"},
+        // Statistics.
+        {"Statistics", "Statistiques"},
+        {"Distributions, statistical laws and measures along the text, with figures ready for a report. Wheel: zoom "
+         "(Ctrl for the vertical axis) · middle button: pan · double-click: reset.",
+         "Distributions, lois statistiques et mesures le long du texte, avec des figures prêtes pour un rapport. "
+         "Molette : zoom (Ctrl pour l’axe vertical) · bouton du milieu : déplacer · double-clic : réinitialiser."},
+        {"Distributions", "Distributions"}, {"Zipf and Heaps", "Zipf et Heaps"}, {"Along the text", "Le long du texte"},
+        {"Dispersion", "Dispersion"}, {"Corpus", "Corpus"}, {"Compare with document B", "Comparer au document B"},
+        {"n", "n"}, {"SD", "Écart-type"}, {"Minimum", "Minimum"}, {"Maximum", "Maximum"}, {"Skewness", "Asymétrie"},
+        {"Q1", "Q1"}, {"Q3", "Q3"}, {"Values in", "Valeurs en"},
+        {"Dashed line: mean. Solid line: median. Shaded band: from Q1 to Q3.",
+         "Pointillés : moyenne. Trait plein : médiane. Bande : de Q1 à Q3."},
+        {"Data (CSV)", "Données (CSV)"}, {"Figure (SVG)", "Figure (SVG)"}, {"Cumulative", "Cumulée"},
+        {"Show the share of values up to each length (empirical distribution function).",
+         "Afficher la part des valeurs jusqu’à chaque longueur (fonction de répartition empirique)."},
+        {"Sentence length distribution", "Distribution des longueurs de phrases"},
+        {"Word length distribution", "Distribution des longueurs de mots"},
+        {"Characters per word", "Caractères par mot"}, {"Words per sentence", "Mots par phrase"},
+        {"Cumulative share (%)", "Part cumulée (%)"}, {"Share (%)", "Part (%)"},
+        {"Zipf's law: frequency by rank", "Loi de Zipf : fréquence selon le rang"}, {"Fitted law", "Loi ajustée"},
+        {"Rank (logarithmic)", "Rang (logarithmique)"}, {"Occurrences (logarithmic)", "Occurrences (logarithmique)"},
+        {"Rank", "Rang"}, {"ranks", "rangs"}, {"Zipf exponent", "Exposant de Zipf"},
+        {"Natural texts are usually close to 1. A very different value, or a broken curve, can point to generated, "
+         "repetitive or assembled text.",
+         "Les textes naturels sont en général proches de 1. Une valeur très différente, ou une courbe brisée, peut "
+         "signaler un texte généré, répétitif ou assemblé."},
+        {"Heaps' law: vocabulary growth", "Loi de Heaps : croissance du vocabulaire"}, {"Words read", "Mots lus"},
+        {"words read", "mots lus"}, {"Distinct words", "Mots distincts"}, {"distinct words", "mots distincts"},
+        {"Heaps exponent", "Exposant de Heaps"},
+        {"Usual values lie between 0.4 and 0.8. A bend in the curve marks a change of vocabulary, as when another "
+         "source takes over.",
+         "Les valeurs habituelles se situent entre 0,4 et 0,8. Un coude dans la courbe marque un changement de "
+         "vocabulaire, comme lorsqu’une autre source prend le relais."},
+        {"The text is shorter than the window. Reduce the window.", "Le texte est plus court que la fenêtre. Réduisez la fenêtre."},
+        {"Each point measures the window of words around it; windows overlap by three quarters. Click a chart to show "
+         "that window in the viewer.",
+         "Chaque point mesure la fenêtre de mots qui l’entoure ; les fenêtres se chevauchent aux trois quarts. Cliquez "
+         "sur un graphique pour afficher cette fenêtre dans la visionneuse."},
+        {"Lexical diversity", "Diversité lexicale"}, {"Distinct words / words", "Mots distincts / mots"},
+        {"Mean sentence length", "Longueur moyenne des phrases"}, {"Marks per 100 words", "Signes pour 100 mots"},
+        {"% of words", "% des mots"}, {"Function words", "Mots grammaticaux"}, {"Punctuation", "Ponctuation"},
+        {"Position in the text (words)", "Position dans le texte (mots)"},
+        {"Position in the text (%)", "Position dans le texte (%)"},
+        {"Click to show this window", "Cliquez pour afficher cette fenêtre"},
+        {"Line: mean. Band: mean ± 2 standard deviations. Points outside the band stand out from the rest of the text.",
+         "Trait : moyenne. Bande : moyenne ± 2 écarts-types. Les points hors de la bande se distinguent du reste du texte."},
+        {"Words separated by commas", "Mots séparés par des virgules"},
+        {"Each mark is one occurrence, from the start to the end of the text. Words that appear only in one part reveal "
+         "a change of subject, of author or of source. Click a mark to show it.",
+         "Chaque marque est une occurrence, du début à la fin du texte. Un mot présent dans une seule partie révèle un "
+         "changement de sujet, d’auteur ou de source. Cliquez sur une marque pour l’afficher."},
+        {"No word to place", "Aucun mot à placer"}, {"Type one or more words.", "Saisissez un ou plusieurs mots."},
+        {"Occurrences", "Occurrences"}, {"Word", "Mot"}, {"Spread", "Étendue"},
+        {"Style distance between every pair of documents of the case file and the analyzed text. Dark cells are similar "
+         "styles, bright cells different ones.",
+         "Distance de style entre chaque paire de documents du dossier et le texte analysé. Les cases sombres indiquent "
+         "des styles proches, les cases claires des styles différents."},
+        {"Analyzed text", "Texte analysé"},
+        {"Add documents to the case file to compare them here.", "Ajoutez des documents au dossier pour les comparer ici."},
+        {"Closest pairs", "Paires les plus proches"},
+        {"Word length (characters)", "Longueur des mots (caractères)"},
+        {"Sentence length (words)", "Longueur des phrases (mots)"},
+        {"Shifts above the threshold", "Ruptures au-dessus du seuil"},
+        {"Style distance (0 = identical)", "Distance de style (0 = identique)"},
+        {"Dashed line: mean + 2 standard deviations. Wheel: zoom · double-click: reset.",
+         "Pointillés : moyenne + 2 écarts-types. Molette : zoom · double-clic : réinitialiser."},
         {"Several typographic conventions are mixed: the text may assemble different sources.",
          "Plusieurs conventions typographiques sont mélangées : le texte peut assembler des sources différentes."},
         {"apostrophe", "Apostrophe"}, {"straight apostrophe", "apostrophe droite"},

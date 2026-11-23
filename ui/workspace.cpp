@@ -112,6 +112,7 @@ namespace {
 
 bool has_viewer(Page page) {
     switch (page) {
+        case Page::statistics:
         case Page::frequencies:
         case Page::concordance:
         case Page::structure:
@@ -248,6 +249,11 @@ struct Workspace::Impl : State {
         attribution_revision = ~std::size_t{};
         crypto = {};
         crypto_output.clear();
+        windows.reset();
+        windows_key = ~0ull;
+        dispersion_data.reset();
+        dispersion_key = ~0ull;
+        corpus_key = ~0ull;
         search_key = ~0ull;
         combined_key = ~0ull;
         if (pending_reveal && pending_reveal->first == analysis->document.source().sha256) {
@@ -544,6 +550,7 @@ struct Workspace::Impl : State {
             cyui::sidebarGroup(tr("DOCUMENT").c_str());
             item(Page::source, cyui::icon::edit, "Source text");
             item(Page::overview, cyui::icon::view, "Overview");
+            item(Page::statistics, cyui::icon::equalizer, "Statistics");
             cyui::sidebarGroup(tr("EXPLORE").c_str());
             item(Page::frequencies, cyui::icon::list, "Frequencies");
             item(Page::concordance, cyui::icon::search, "Concordance");
@@ -741,8 +748,8 @@ struct Workspace::Impl : State {
                 step(1);
             }
         }
-        ImGui::SameLine();
         if (!search_text.empty()) {
+            ImGui::SameLine();
             cyui::textFaint("%d / %zu", search_cursor + 1, search_hits.size());
         }
 
@@ -903,6 +910,7 @@ struct Workspace::Impl : State {
         const auto snapshot = analysis;
         switch (page) {
             case Page::overview: draw_overview(*this, *snapshot); break;
+            case Page::statistics: draw_statistics(*this, *snapshot); break;
             case Page::frequencies: draw_frequencies(*this, *snapshot); break;
             case Page::concordance: draw_concordance(*this, *snapshot); break;
             case Page::structure: draw_structure(*this, *snapshot); break;
@@ -931,9 +939,12 @@ struct Workspace::Impl : State {
             return;
         }
         const cyui::ScopedVar cell(ImGuiStyleVar_CellPadding, ImVec2(0, 0));
-        if (ImGui::BeginTable("##split", 2, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV,
+        // One layout per page, so that chart-heavy pages keep a wider page column.
+        const auto split_id = "##split" + std::to_string(static_cast<int>(page));
+        const float page_weight = page == Page::statistics ? 2.2f : 1.35f;
+        if (ImGui::BeginTable(split_id.c_str(), 2, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV,
                               ImGui::GetContentRegionAvail())) {
-            ImGui::TableSetupColumn("page", ImGuiTableColumnFlags_WidthStretch, 1.35f);
+            ImGui::TableSetupColumn("page", ImGuiTableColumnFlags_WidthStretch, page_weight);
             ImGui::TableSetupColumn("viewer", ImGuiTableColumnFlags_WidthStretch, 1.0f);
             ImGui::TableNextColumn();
             if (padded("##page")) {
@@ -1014,6 +1025,18 @@ void Workspace::analyze() {
 }
 
 void Workspace::command(WorkspaceCommand command) { impl_->commands.push_back(command); }
+
+void Workspace::show_page(WorkspacePage page, int tab) {
+    auto& state = *impl_;
+    show_page(page);
+    switch (state.page) {
+        case Page::statistics: state.stats_view = std::clamp(tab, 0, 4); break;
+        case Page::unicode: state.hidden_view = std::clamp(tab, 0, 4); break;
+        case Page::structure: state.structure_mode = std::clamp(tab, 0, 2); break;
+        case Page::comparison: state.comparison_view = std::clamp(tab, 0, 3); break;
+        default: break;
+    }
+}
 
 void Workspace::show_page(WorkspacePage page) {
     impl_->page = static_cast<Page>(static_cast<int>(page));
