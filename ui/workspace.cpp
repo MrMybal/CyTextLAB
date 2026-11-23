@@ -42,6 +42,23 @@ Analysis::Analysis(Document input) : document(std::move(input)) {
         }
     }
     hapax = static_cast<std::size_t>(std::ranges::count_if(words, [](const Frequency& row) { return row.count == 1; }));
+    // Each forensic pass is independent: one failing must not hide the others.
+    try {
+        payloads = hidden_payloads(document);
+    } catch (const std::exception&) {
+    }
+    try {
+        anomalies = encoding_anomalies(document);
+    } catch (const std::exception&) {
+    }
+    try {
+        typography = cytextlab::typography(document);
+    } catch (const std::exception&) {
+    }
+    try {
+        encoded = encoded_blocks(document);
+    } catch (const std::exception&) {
+    }
     milliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 }
 
@@ -93,13 +110,40 @@ void save_text(State& state, std::string_view content, std::string_view suggeste
 
 namespace {
 
-constexpr auto analysis_pages = std::array{
-    Page::overview, Page::frequencies, Page::concordance, Page::structure, Page::unicode, Page::stylometry,
-    Page::comparison, Page::ai, Page::tools,
-};
-
 bool has_viewer(Page page) {
-    return page != Page::source && page != Page::overview && page != Page::ai && page != Page::tools;
+    switch (page) {
+        case Page::frequencies:
+        case Page::concordance:
+        case Page::structure:
+        case Page::unicode:
+        case Page::stylometry:
+        case Page::comparison:
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool needs_analysis(Page page) { return page != Page::source && page != Page::case_file; }
+
+// Case-insensitive for ASCII letters; other characters must match exactly.
+std::vector<Span> find_all(std::string_view text, std::string_view query) {
+    std::vector<Span> hits;
+    if (query.empty() || query.size() > text.size()) {
+        return hits;
+    }
+    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
+    for (std::size_t index = 0; index + query.size() <= text.size() && hits.size() < 20000; ++index) {
+        std::size_t matched = 0;
+        while (matched < query.size() && lower(text[index + matched]) == lower(query[matched])) {
+            ++matched;
+        }
+        if (matched == query.size()) {
+            hits.push_back({index, index + query.size()});
+            index += query.size() - 1;
+        }
+    }
+    return hits;
 }
 
 TextFormat format_for(const std::filesystem::path& path) {
@@ -121,6 +165,27 @@ std::size_t code_points(std::string_view text) {
 }
 
 } // namespace
+
+void start_text_analysis(State& state) {
+    if (state.text.empty()) {
+        return;
+    }
+    state.pending_name.clear();
+    state.pending_path.clear();
+    state.analysis_task.start(++state.revision, [text = state.text, options = state.options] {
+        return std::shared_ptr<const Analysis>(std::make_shared<Analysis>(Document::from_text(text, options)));
+    });
+}
+
+void start_open(State& state, const std::filesystem::path& path) {
+    auto document_options = state.options;
+    document_options.format = format_for(path);
+    state.pending_name = path.filename().string();
+    state.pending_path = path;
+    state.analysis_task.start(++state.revision, [path, document_options] {
+        return std::shared_ptr<const Analysis>(std::make_shared<Analysis>(cytextlab::open_document(path, document_options)));
+    });
+}
 
 } // namespace detail
 
@@ -168,6 +233,8 @@ struct Workspace::Impl : State {
         source_name = analysis->document.source().name;
         options = analysis->document.options();
         pending_name.clear();
+        source_path = pending_path;
+        pending_path.clear();
         reset_results();
         editing = false;
         if (page == Page::source) {
@@ -176,26 +243,24 @@ struct Workspace::Impl : State {
         if (comparison) {
             start_comparison(*this);
         }
-    }
-
-    void start_analysis() {
-        if (text.empty()) {
-            return;
+        attribution.reset();
+        attribution_error.clear();
+        attribution_revision = ~std::size_t{};
+        crypto = {};
+        crypto_output.clear();
+        search_key = ~0ull;
+        combined_key = ~0ull;
+        if (pending_reveal && pending_reveal->first == analysis->document.source().sha256) {
+            const auto span = pending_reveal->second;
+            if (span.end <= analysis->document.text().size()) {
+                select(span);
+            }
         }
-        pending_name.clear();
-        analysis_task.start(++revision, [text = text, options = options] {
-            return std::shared_ptr<const Analysis>(std::make_shared<Analysis>(Document::from_text(text, options)));
-        });
+        pending_reveal.reset();
     }
 
-    void start_open(const std::filesystem::path& path) {
-        auto document_options = options;
-        document_options.format = format_for(path);
-        pending_name = path.filename().string();
-        analysis_task.start(++revision, [path, document_options] {
-            return std::shared_ptr<const Analysis>(std::make_shared<Analysis>(Document::from_file(path, document_options)));
-        });
-    }
+    void start_analysis() { start_text_analysis(*this); }
+    void start_open(const std::filesystem::path& path) { detail::start_open(*this, path); }
 
     void clear() {
         ++revision;
@@ -258,6 +323,30 @@ struct Workspace::Impl : State {
             case WorkspaceCommand::run_tools:
                 run_all_tools(*this);
                 break;
+            case WorkspaceCommand::new_case:
+                new_case(*this);
+                page = Page::case_file;
+                break;
+            case WorkspaceCommand::open_case:
+                open_case_dialog(*this);
+                break;
+            case WorkspaceCommand::save_case:
+                save_case(*this, false);
+                break;
+            case WorkspaceCommand::save_case_as:
+                save_case(*this, true);
+                break;
+            case WorkspaceCommand::add_to_case:
+                if (actions && actions->choose_documents) {
+                    add_case_documents(*this, actions->choose_documents(), DocumentRole::other);
+                    page = Page::case_file;
+                }
+                break;
+            case WorkspaceCommand::export_report:
+                if (analysis) {
+                    save_text(*this, html_report(*this), "CyTextLab-expert-report.html");
+                }
+                break;
             case WorkspaceCommand::clear:
                 clear();
                 break;
@@ -284,6 +373,10 @@ struct Workspace::Impl : State {
             marks_key = ~0ull;
         }
         update_tools(*this);
+        update_case(*this);
+        if (attribution_task.poll(attribution_revision, attribution, attribution_error)) {
+            marks_key = ~0ull;
+        }
     }
 
     void shortcuts() {
@@ -299,6 +392,19 @@ struct Workspace::Impl : State {
         }
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, global) && analysis) {
             commands.push_back(WorkspaceCommand::save_report);
+        }
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S, global)) {
+            commands.push_back(WorkspaceCommand::save_case);
+        }
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_P, global) && analysis) {
+            commands.push_back(WorkspaceCommand::export_report);
+        }
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_F, global) && analysis) {
+            if (!has_viewer(page)) {
+                page = Page::concordance;
+            }
+            show_viewer = true;
+            focus_search = true;
         }
         if (analysis && !ImGui::GetIO().WantTextInput) {
             for (int index = 0; index < static_cast<int>(Page::count) && index < 9; ++index) {
@@ -357,6 +463,20 @@ struct Workspace::Impl : State {
                     commands.push_back(WorkspaceCommand::export_frequencies);
                 }
             }
+            ImGui::SameLine(0, cyui::dp(2));
+            {
+                const cyui::ScopedDisabled disabled(!analysis || !actions || !actions->save_text);
+                if (cyui::iconButton(cyui::icon::document, tr("Export the expert report as HTML, ready to print (Ctrl+P)").c_str())) {
+                    commands.push_back(WorkspaceCommand::export_report);
+                }
+            }
+            cyui::toolbarSeparator();
+            {
+                const auto label = tr(case_file.dirty ? "Save the case file (unsaved changes)" : "Save the case file");
+                if (cyui::iconButton(cyui::icon::library, label.c_str(), case_file.dirty, cyui::palette().warning)) {
+                    commands.push_back(WorkspaceCommand::save_case);
+                }
+            }
             cyui::toolbarSeparator();
             {
                 const cyui::ScopedDisabled disabled(!has_viewer(page));
@@ -398,19 +518,19 @@ struct Workspace::Impl : State {
     void navigation() {
         const auto& p = cyui::palette();
         const cyui::ScopedColor ground(ImGuiCol_ChildBg, p.bg0);
-        const cyui::ScopedVar padding(ImGuiStyleVar_WindowPadding, cyui::dp(8.0f, 10.0f));
-        if (ImGui::BeginChild("##navigation", ImVec2(cyui::dp(212), 0), ImGuiChildFlags_AlwaysUseWindowPadding,
-                              ImGuiWindowFlags_NoScrollbar)) {
+        cyui::ScopedVar padding(ImGuiStyleVar_WindowPadding, cyui::dp(8.0f, 10.0f));
+        padding.push(ImGuiStyleVar_ScrollbarSize, cyui::dp(6.0f));
+        if (ImGui::BeginChild("##navigation", ImVec2(cyui::dp(212), 0), ImGuiChildFlags_AlwaysUseWindowPadding)) {
             const auto item = [&](Page target, const char* icon, const char* label, const char* badge = nullptr) {
-                const bool needs_analysis = target != Page::source;
-                const cyui::ScopedDisabled disabled(needs_analysis && !analysis);
+                const cyui::ScopedDisabled disabled(needs_analysis(target) && !analysis);
                 const cyui::ScopedID id(static_cast<int>(target));
                 if (cyui::sidebarItem(icon, tr(label).c_str(), page == target, badge)) {
                     page = target;
                 }
             };
             const auto count_badge = [](std::size_t value) { return value ? format_count(value) : std::string{}; };
-            const auto findings = analysis ? analysis->findings.size() : 0;
+            const auto findings = analysis ? analysis->findings.size() + analysis->payloads.size() : 0;
+            const auto case_badge = count_badge(case_file.documents.size());
             const auto findings_badge = count_badge(findings);
             const auto all_tools = registry.tools();
             const auto detector_count = static_cast<std::size_t>(
@@ -419,6 +539,8 @@ struct Workspace::Impl : State {
             const auto tools_badge = count_badge(tool_count);
             const auto detectors_badge = count_badge(detector_count);
 
+            cyui::sidebarGroup(tr("CASE").c_str());
+            item(Page::case_file, cyui::icon::library, "Case file", case_file.documents.empty() ? nullptr : case_badge.c_str());
             cyui::sidebarGroup(tr("DOCUMENT").c_str());
             item(Page::source, cyui::icon::edit, "Source text");
             item(Page::overview, cyui::icon::view, "Overview");
@@ -429,7 +551,9 @@ struct Workspace::Impl : State {
             cyui::sidebarGroup(tr("FORENSICS").c_str());
             item(Page::unicode, cyui::icon::warning, "Hidden characters", findings ? findings_badge.c_str() : nullptr);
             item(Page::stylometry, cyui::icon::people, "Stylometry");
+            item(Page::attribution, cyui::icon::contact, "Author attribution");
             item(Page::comparison, cyui::icon::copy, "Comparison", comparison ? "B" : nullptr);
+            item(Page::crypto, cyui::icon::lock, "Cryptanalysis");
             item(Page::ai, cyui::icon::lightbulb, "AI signals", detector_count ? detectors_badge.c_str() : nullptr);
             cyui::sidebarGroup(tr("EXTENSIONS").c_str());
             item(Page::tools, cyui::icon::repair, "Tools and plugins", tool_count ? tools_badge.c_str() : nullptr);
@@ -466,7 +590,7 @@ struct Workspace::Impl : State {
             }
             cyui::space(4.0f);
             const cyui::ScopedFont font(nullptr, 0.88f);
-            cyui::textFaint("%s", tr("You can also drop a TXT or Markdown file on the window, or type below.").c_str());
+            cyui::textFaint("%s", tr("You can also drop files on the window (text, Markdown, PDF, Word, OpenDocument, e-mail, HTML) or type below. Drop more than two files to add them to the case file.").c_str());
         }
         cyui::endCard();
         cyui::space(8.0f);
@@ -474,7 +598,7 @@ struct Workspace::Impl : State {
 
     void source_page() {
         const auto caption = !source_name.empty() ? source_name
-            : text.empty() ? tr("Paste or type a text, or open a TXT or Markdown file.") : tr("Pasted or typed text");
+            : text.empty() ? tr("Paste or type a text, or open a document: text, Markdown, PDF, Word, OpenDocument, e-mail or HTML.") : tr("Pasted or typed text");
         page_header(tr("Source text").c_str(), caption.c_str());
         if (text.empty() && !analysis && !analysis_task.running()) {
             welcome();
@@ -538,7 +662,10 @@ struct Workspace::Impl : State {
                 std::ranges::sort(marks, {}, [](const TextMark& mark) { return mark.span.begin; });
                 marks_key = mix_key(revision, 0x51);
             }
-            text_view("##source_view", viewer, analysis->document.text(), marks, ImVec2(-FLT_MIN, height));
+            const auto result = text_view("##source_view", viewer, analysis->document.text(), marks, ImVec2(-FLT_MIN, height));
+            if (result.annotate && viewer.selection) {
+                begin_annotation(*this, *viewer.selection, "Source text");
+            }
             return;
         }
         const cyui::ScopedColor ground(ImGuiCol_FrameBg, cyui::palette().bg0);
@@ -568,13 +695,102 @@ struct Workspace::Impl : State {
         if (cyui::iconButton(cyui::icon::close, tr("Hide the document viewer").c_str())) {
             show_viewer = false;
         }
-        const auto footer = ImGui::GetTextLineHeightWithSpacing() * 2.0f + cyui::dp(6);
         auto& view = right ? viewer_right : viewer;
-        const auto document_text = right ? comparison->document.text() : analysis->document.text();
-        const auto& view_marks = right ? marks_right : marks;
-        text_view(right ? "##viewer_b" : "##viewer_a", view, document_text, view_marks,
-                  ImVec2(-FLT_MIN, std::max(cyui::dp(80), ImGui::GetContentRegionAvail().y - footer)));
-        inspector(right ? comparison->document : analysis->document, view);
+        const auto& shown = right ? comparison->document : analysis->document;
+        const auto document_text = shown.text();
+
+        // Search in the shown document (Ctrl+F).
+        if (focus_search) {
+            ImGui::SetKeyboardFocusHere();
+            focus_search = false;
+        }
+        const bool edited = cyui::searchField("##viewer_search", search.data(), static_cast<int>(search.size()),
+                                              tr("Find in the document (Ctrl+F)").c_str(),
+                                              std::max(cyui::dp(120), ImGui::GetContentRegionAvail().x - cyui::dp(150)));
+        const bool submitted = ImGui::IsItemDeactivated() && ImGui::IsKeyPressed(ImGuiKey_Enter);
+        const auto search_text = std::string_view(search.data());
+        const auto key = mix_key(mix_key(std::hash<std::string_view>{}(search_text), reinterpret_cast<std::uintptr_t>(&shown)),
+                                 revision);
+        if (key != search_key) {
+            search_hits = find_all(document_text, search_text);
+            search_key = key;
+            search_cursor = -1;
+            combined_key = ~0ull;
+        }
+        const auto step = [&](int direction) {
+            if (search_hits.empty()) {
+                return;
+            }
+            const auto count = static_cast<int>(search_hits.size());
+            search_cursor = search_cursor < 0 ? (direction > 0 ? 0 : count - 1) : (search_cursor + direction + count) % count;
+            view.select(search_hits[static_cast<std::size_t>(search_cursor)]);
+        };
+        if ((edited && !search_hits.empty()) || submitted) {
+            step(1);
+        }
+        ImGui::SameLine();
+        {
+            const cyui::ScopedDisabled disabled(search_hits.empty());
+            if (cyui::iconButton(cyui::icon::chevronUp, tr("Previous match (Shift+F3)").c_str()) ||
+                ImGui::Shortcut(ImGuiMod_Shift | ImGuiKey_F3, ImGuiInputFlags_RouteGlobal)) {
+                step(-1);
+            }
+            ImGui::SameLine(0, cyui::dp(2));
+            if (cyui::iconButton(cyui::icon::chevronDown, tr("Next match (F3)").c_str()) ||
+                ImGui::Shortcut(ImGuiKey_F3, ImGuiInputFlags_RouteGlobal)) {
+                step(1);
+            }
+        }
+        ImGui::SameLine();
+        if (!search_text.empty()) {
+            cyui::textFaint("%d / %zu", search_cursor + 1, search_hits.size());
+        }
+
+        // The page's marks, plus search matches and annotations of this document.
+        const auto& page_marks = right ? marks_right : marks;
+        const auto& digest = shown.source().sha256;
+        const auto annotations = static_cast<std::size_t>(std::ranges::count(case_file.annotations, digest, &Annotation::sha256));
+        const std::vector<TextMark>* view_marks = &page_marks;
+        if (!search_hits.empty() || annotations) {
+            const auto combined = mix_key(mix_key(mix_key(marks_key, search_key), case_file.annotations.size() * 31 + annotations),
+                                          right ? 1 : 0);
+            if (combined != combined_key) {
+                combined_marks = page_marks;
+                for (const auto hit : search_hits) {
+                    combined_marks.push_back({hit, cyui::palette().info, {}});
+                }
+                for (const auto& note : case_file.annotations) {
+                    if (note.sha256 == digest && note.span.end <= document_text.size()) {
+                        combined_marks.push_back({note.span, cyui::toneColour(verdict_tone(note.verdict)),
+                                                  tr("Annotation") + " · " + tr(verdict_name(note.verdict)) +
+                                                      (note.note.empty() ? std::string{} : "\n" + note.note)});
+                    }
+                }
+                std::ranges::stable_sort(combined_marks, {}, [](const TextMark& mark) { return mark.span.begin; });
+                combined_key = combined;
+            }
+            view_marks = &combined_marks;
+        }
+
+        const auto footer = ImGui::GetTextLineHeightWithSpacing() * 2.0f + cyui::dp(6);
+        const auto result = text_view(right ? "##viewer_b" : "##viewer_a", view, document_text, *view_marks,
+                                      ImVec2(-FLT_MIN, std::max(cyui::dp(80), ImGui::GetContentRegionAvail().y - footer)));
+        if (result.annotate && view.selection && !right) {
+            begin_annotation(*this, *view.selection, page_context());
+        }
+        inspector(shown, view);
+    }
+
+    [[nodiscard]] std::string page_context() const {
+        switch (page) {
+            case Page::frequencies: return "Frequencies";
+            case Page::concordance: return "Concordance";
+            case Page::structure: return "Structure";
+            case Page::unicode: return "Hidden characters";
+            case Page::stylometry: return "Stylometry";
+            case Page::comparison: return "Comparison";
+            default: return "Source text";
+        }
     }
 
     void inspector(const Document& document, const TextViewState& view) {
@@ -675,6 +891,10 @@ struct Workspace::Impl : State {
             source_page();
             return;
         }
+        if (page == Page::case_file) {
+            draw_case(*this);
+            return;
+        }
         if (!analysis) {
             cyui::emptyState(tr("No analysis yet").c_str(),
                              tr("Open or paste a text, then press Analyze.").c_str(), cyui::icon::document);
@@ -686,7 +906,9 @@ struct Workspace::Impl : State {
             case Page::frequencies: draw_frequencies(*this, *snapshot); break;
             case Page::concordance: draw_concordance(*this, *snapshot); break;
             case Page::structure: draw_structure(*this, *snapshot); break;
-            case Page::unicode: draw_unicode(*this, *snapshot); break;
+            case Page::unicode: draw_hidden(*this, *snapshot); break;
+            case Page::attribution: draw_attribution(*this, *snapshot); break;
+            case Page::crypto: draw_crypto(*this, *snapshot); break;
             case Page::stylometry: draw_stylometry(*this, *snapshot); break;
             case Page::comparison: draw_comparison(*this, *snapshot); break;
             case Page::ai: draw_tool_page(*this, snapshot, true); break;
@@ -748,12 +970,13 @@ void Workspace::set_text(std::string text, DocumentOptions options) {
 }
 
 void Workspace::open_document(const std::filesystem::path& path, DocumentOptions options) {
-    auto loaded = std::make_shared<const Analysis>(Document::from_file(path, options));
+    auto loaded = std::make_shared<const Analysis>(cytextlab::open_document(path, options));
     auto& state = *impl_;
     ++state.revision;
     state.text.clear();
     state.options = std::move(options);
     state.pending_name = loaded->document.source().name;
+    state.pending_path = path;
     state.apply(std::move(loaded));
 }
 
@@ -771,7 +994,7 @@ void Workspace::open_comparison(const std::filesystem::path& path) {
     auto& state = *impl_;
     auto options = state.options;
     options.format = format_for(path);
-    state.comparison = std::make_shared<const Comparison>(Comparison{Document::from_file(path, options)});
+    state.comparison = std::make_shared<const Comparison>(Comparison{cytextlab::open_document(path, options)});
     state.comparison_name = state.comparison->document.source().name;
     ++state.comparison_revision;
     if (state.analysis) {
@@ -807,14 +1030,34 @@ std::string Workspace::report() const {
     return report_json(impl_->analysis->document);
 }
 
+std::string Workspace::expert_report() const {
+    if (!impl_->analysis) {
+        throw std::logic_error("Analyze the source text before exporting");
+    }
+    return html_report(*impl_);
+}
+
 std::string Workspace::document_name() const {
     return impl_->pending_name.empty() ? impl_->source_name : impl_->pending_name;
+}
+
+void Workspace::open_case(const std::filesystem::path& path) {
+    load_case(*impl_, path);
+    impl_->page = Page::case_file;
+}
+
+std::string Workspace::case_title() const { return impl_->case_file.title; }
+
+bool Workspace::case_modified() const { return impl_->case_file.dirty; }
+
+void Workspace::add_to_case(const std::vector<std::filesystem::path>& paths) {
+    add_case_documents(*impl_, paths, DocumentRole::other);
 }
 
 bool Workspace::busy() const {
     const auto& state = *impl_;
     return state.analysis_task.running() || state.style_task.running() || state.comparison_task.running() ||
-           tools_running(state);
+           state.attribution_task.running() || state.case_task.running() || tools_running(state);
 }
 
 void Workspace::draw(const WorkspaceActions& actions) {
@@ -855,6 +1098,7 @@ void Workspace::draw(const WorkspaceActions& actions) {
     }
     ImGui::EndChild();
     state.status_bar();
+    annotation_dialog(state);
     state.actions = nullptr;
 }
 

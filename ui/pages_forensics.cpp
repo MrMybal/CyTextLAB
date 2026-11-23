@@ -82,8 +82,13 @@ StyleOptions style_options(const Document& document) {
 
 void draw_unicode(State& state, const Analysis& analysis) {
     page_header(tr("Hidden characters").c_str(),
-                tr("Control, invisible, bidirectional and look-alike characters. They are hard or impossible to see, yet "
-                   "they change how a text is stored, searched or displayed.").c_str());
+                tr("What the eye does not see: invisible characters, hidden messages, conversion traces, mixed "
+                   "typographic habits and encoded data.").c_str());
+    hidden_tabs(state, analysis);
+    ImGui::PushTextWrapPos(0.0f);
+    cyui::textDim("%s", tr("Control, invisible, bidirectional and look-alike characters. They are hard or impossible to "
+                           "see, yet they change how a text is stored, searched or displayed.").c_str());
+    ImGui::PopTextWrapPos();
     const auto& document = analysis.document;
     const auto& findings = analysis.findings;
     const auto& p = cyui::palette();
@@ -526,7 +531,7 @@ void open_comparison_dialog(State& state) {
     auto extension = path->extension().string();
     std::ranges::transform(extension, extension.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     options.format = extension == ".md" || extension == ".markdown" ? TextFormat::markdown : TextFormat::plain;
-    state.comparison = std::make_shared<const Comparison>(Comparison{Document::from_file(*path, options)});
+    state.comparison = std::make_shared<const Comparison>(Comparison{cytextlab::open_document(*path, options)});
     state.comparison_name = state.comparison->document.source().name;
     ++state.comparison_revision;
     state.viewer_right = {};

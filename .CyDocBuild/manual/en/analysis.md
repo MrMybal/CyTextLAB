@@ -1,20 +1,35 @@
 ---
 id: analysis
-title: Analysis and reports
-description: Read frequencies, document structure, Unicode findings and readability results.
+title: Analysis views
+description: Read frequencies, structure, hidden characters, style, comparisons and tool results.
 section: User guide
 parent: overview
 order: 1
-revision: 1
+revision: 2
 ---
 
-## Explore the results {#results}
+## Explore the text {#explore}
 
-- **Frequencies** shows counts and rates per 1,000 words.
-- **Structure** shows blocks and their byte ranges in the extracted UTF-8 text. Markdown headings, lists, quotations and code blocks appear as separate block types.
-- **Unicode** shows character findings with their code points and byte positions.
-- **Tools** runs a registered tool. On a Windows package with the French readability plugin, choose Kandel–Moles, Gunning–Conquet or LIX. A higher Kandel–Moles score suggests easier reading. Higher Gunning–Conquet and LIX scores suggest greater difficulty.
+- **Frequencies** counts words and sequences of two to four words, with their rate per 1,000. Hide function words to keep the vocabulary that carries meaning, and select a row to highlight every occurrence.
+- **Concordance** lists each occurrence of a word or phrase with the words around it, and the collocates that occur nearby.
+- **Structure** shows blocks, sentences and topic segments. Sort sentences by length to find outliers.
 
-## Save a report {#report}
+## Look for what the eye does not see {#hidden}
 
-The JSON report records the source SHA-256, analysis parameters, engine versions and results. Import a file before analyzing if you want the report to identify those original bytes. Editing the text creates a new source for the next analysis. Keep the original file if you need to reproduce the analysis later.
+**Hidden characters** has five tabs:
+
+- **Characters**: control, bidirectional, invisible, unusual space, mixed-script and look-alike characters, with their code point and name.
+- **Hidden messages**: text decoded from Unicode tag characters (ASCII smuggling), zero-width bit patterns, variation selectors and trailing whitespace.
+- **Encoding**: byte order marks, mixed line endings, lost bytes, mojibake, mixed accent encodings and files read as Windows-1252.
+- **Typography**: apostrophes, quotation marks, ellipses, dashes and spacing before punctuation. Several conventions in one text can reveal assembled sources.
+- **Encoded data**: base64, hexadecimal, percent-encoded, binary and decimal runs that decode to readable data.
+
+## Style and comparison {#style}
+
+- **Stylometry** plots the style distance along the document. Peaks can mark a second author or a pasted passage.
+- **Comparison** sets a document B beside the analyzed text: differences by line or word, shared passages, style distance and distinctive words.
+- **Cryptanalysis** shows letter frequencies and the index of coincidence, ranks Caesar shifts, estimates Vigenère key lengths and recovers the key.
+
+## Tools and detectors {#tools}
+
+**Tools and plugins** runs the French readability indices. A higher Kandel–Moles score suggests easier reading; higher Gunning–Conquet and LIX scores suggest greater difficulty. **AI signals** runs the optional detectors once their models are installed. A score is a statistical indication, never proof.

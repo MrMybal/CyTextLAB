@@ -16,10 +16,15 @@ struct WorkspaceActions {
     std::function<bool(std::string_view content, std::string_view suggested_name)> save_text;
     // Opens the host's model manager.
     std::function<void()> manage_models;
+    // Returns documents chosen by the person (several at once), empty when cancelled.
+    std::function<std::vector<std::filesystem::path>()> choose_documents;
+    // Returns a case file to open (save = false) or to write (save = true), nothing when cancelled.
+    std::function<std::optional<std::filesystem::path>(bool save, std::string_view suggested_name)> choose_case_file;
 };
 
 // The analysis views, in navigation order.
 enum class WorkspacePage {
+    case_file,
     source,
     overview,
     frequencies,
@@ -27,7 +32,9 @@ enum class WorkspacePage {
     structure,
     unicode,
     stylometry,
+    attribution,
     comparison,
+    cryptanalysis,
     ai_signals,
     tools,
 };
@@ -42,6 +49,12 @@ enum class WorkspaceCommand {
     save_report,
     export_frequencies,
     run_tools,
+    new_case,
+    open_case,
+    save_case,
+    save_case_as,
+    add_to_case,
+    export_report,
     clear,
 };
 
@@ -64,10 +77,18 @@ public:
     void show_page(WorkspacePage page);
     [[nodiscard]] const Document* analyzed_document() const noexcept;
     [[nodiscard]] std::string report() const;
+    // The printable HTML expert report of the analyzed document.
+    [[nodiscard]] std::string expert_report() const;
     // The open document's display name, empty for pasted text.
     [[nodiscard]] std::string document_name() const;
     // True while an analysis or a tool runs in the background.
     [[nodiscard]] bool busy() const;
+    // The case file: its title (empty for an untitled case) and whether it has unsaved changes.
+    [[nodiscard]] std::string case_title() const;
+    [[nodiscard]] bool case_modified() const;
+    void open_case(const std::filesystem::path& path);
+    // Adds files to the case file as documents to examine.
+    void add_to_case(const std::vector<std::filesystem::path>& paths);
     void draw(const WorkspaceActions& actions = {});
 
 private:

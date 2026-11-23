@@ -2,7 +2,10 @@
 
 #include "cytextlab/ui.hpp"
 
+#include "cytextlab/attribution.hpp"
 #include "cytextlab/corpus.hpp"
+#include "cytextlab/extract.hpp"
+#include "cytextlab/forensics.hpp"
 #include "cytextlab/report.hpp"
 
 #include <cyui/Core.h>
@@ -12,6 +15,7 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <future>
 #include <memory>
 #include <optional>
@@ -81,6 +85,10 @@ struct Analysis {
     std::vector<std::size_t> sentence_words; // tokens per sentence
     std::vector<std::size_t> line_starts;    // byte offset of each line
     std::size_t hapax{};
+    std::vector<HiddenPayload> payloads;
+    std::vector<EncodingAnomaly> anomalies;
+    std::vector<TypographyGroup> typography;
+    std::vector<EncodedBlock> encoded;
     double milliseconds{};
 
     // One-based line and column (in code points) of a byte offset.
@@ -159,6 +167,7 @@ struct TextViewState {
 
 struct TextViewResult {
     std::optional<std::size_t> clicked;
+    bool annotate{}; // the person chose to annotate the selection
 };
 
 // Draws read-only wrapped text with line numbers, marks (sorted by begin) and the selection.
@@ -167,7 +176,61 @@ TextViewResult text_view(const char* id, TextViewState& state, std::string_view 
 
 // ---- Workspace state ----------------------------------------------------------------------------
 
-enum class Page : int { source, overview, frequencies, concordance, structure, unicode, stylometry, comparison, ai, tools, count };
+enum class Page : int {
+    case_file, source, overview, frequencies, concordance, structure, unicode, stylometry, attribution, comparison,
+    crypto, ai, tools, count
+};
+
+// ---- Case file ---------------------------------------------------------------------------------------
+
+enum class DocumentRole : int { questioned, candidate, reference, other };
+enum class Verdict : int { to_check, relevant, false_positive };
+
+struct CaseDocument {
+    std::filesystem::path path; // empty for pasted text kept in the case file
+    std::string name;
+    std::string sha256;
+    int role{static_cast<int>(DocumentRole::other)};
+    std::string author;
+    std::string note;
+    std::string inline_text;
+    std::shared_ptr<const Document> document;
+    std::string status; // empty when verified, else "changed", "missing" or an error
+    std::string added;
+};
+
+struct Annotation {
+    std::uint64_t id{};
+    std::string sha256;
+    std::string document;
+    Span span;
+    std::string excerpt;
+    int verdict{};
+    std::string note;
+    std::string context; // where it was made: "Hidden characters", "Concordance"...
+    std::string created;
+};
+
+struct CaseFile {
+    std::string title;
+    std::string reference;
+    std::string examiner;
+    std::string notes;
+    std::string created;
+    std::vector<CaseDocument> documents;
+    std::vector<Annotation> annotations;
+    std::filesystem::path path;
+    bool dirty{};
+    std::uint64_t next_id{1};
+    std::size_t revision{};
+};
+
+struct CryptoCache {
+    std::uint64_t key{~0ull};
+    LetterStatistics letters;
+    std::vector<Decryption> caesar;
+    std::vector<KeyLength> lengths;
+};
 
 enum class ViewerSide { left, right };
 
@@ -187,6 +250,8 @@ struct State {
     std::size_t revision{};
     Task<std::shared_ptr<const Analysis>> analysis_task;
     std::string pending_name;
+    std::filesystem::path source_path;  // the analyzed file, empty for pasted text
+    std::filesystem::path pending_path;
 
     // Navigation.
     Page page{Page::source};
@@ -258,6 +323,56 @@ struct State {
     // Tools.
     std::vector<std::pair<std::string, std::unique_ptr<ToolRun>>> runs;
 
+    // Case file and annotations.
+    CaseFile case_file;
+    Task<std::vector<CaseDocument>> case_task;
+    std::size_t case_task_revision{};
+    std::string case_error;
+    bool annotate_open{};
+    int annotate_verdict{};
+    std::array<char, 1024> annotate_note{};
+    std::optional<Span> annotate_span;
+    std::string annotate_context;
+    std::optional<std::pair<std::string, Span>> pending_reveal;
+    int case_selected{-1};
+    std::array<char, 128> case_title{};
+    std::array<char, 128> case_reference{};
+    std::array<char, 128> case_examiner{};
+    std::string case_notes;
+
+    // Attribution.
+    Task<AttributionResult> attribution_task;
+    std::optional<AttributionResult> attribution;
+    std::string attribution_error;
+    int attribution_words{150};
+    std::size_t attribution_revision{~std::size_t{}};
+
+    // Hidden characters page.
+    int hidden_view{};
+    int hidden_selected{-1};
+    int typography_variant{-1};
+    int typography_group{-1};
+
+    // Cryptanalysis.
+    int crypto_source{};
+    std::string crypto_text;
+    int crypto_language{};
+    int crypto_selected{-1};
+    int vigenere_length{};
+    std::array<char, 64> vigenere_key{};
+    std::string crypto_output;
+    std::string crypto_output_label;
+    CryptoCache crypto;
+
+    // Viewer search.
+    std::array<char, 128> search{};
+    std::vector<Span> search_hits;
+    std::uint64_t search_key{~0ull};
+    int search_cursor{-1};
+    bool focus_search{};
+    std::vector<TextMark> combined_marks;
+    std::uint64_t combined_key{~0ull};
+
     [[nodiscard]] ToolRun& run(const std::string& id);
     [[nodiscard]] const ToolRun* find_run(const std::string& id) const;
     [[nodiscard]] std::size_t comparison_key() const noexcept { return revision * 1000003u + comparison_revision; }
@@ -297,6 +412,30 @@ void draw_frequencies(State& state, const Analysis& analysis);
 void draw_concordance(State& state, const Analysis& analysis);
 void draw_structure(State& state, const Analysis& analysis);
 void draw_unicode(State& state, const Analysis& analysis);
+void draw_hidden(State& state, const Analysis& analysis);
+void hidden_tabs(State& state, const Analysis& analysis);
+[[nodiscard]] const char* anomaly_name(AnomalyKind kind);
+void draw_case(State& state);
+void draw_attribution(State& state, const Analysis& analysis);
+void draw_crypto(State& state, const Analysis& analysis);
+void annotation_dialog(State& state);
+void begin_annotation(State& state, Span span, std::string context);
+void new_case(State& state);
+void load_case(State& state, const std::filesystem::path& path);
+void open_case_dialog(State& state);
+bool save_case(State& state, bool save_as);
+void add_case_documents(State& state, const std::vector<std::filesystem::path>& paths, DocumentRole role);
+void add_current_to_case(State& state, DocumentRole role);
+void update_case(State& state);
+[[nodiscard]] std::string html_report(const State& state);
+// Opens a file in the background as the analyzed document.
+void start_open(State& state, const std::filesystem::path& path);
+void start_text_analysis(State& state);
+[[nodiscard]] std::string now_text();
+[[nodiscard]] std::string utf8_path(const std::filesystem::path& path);
+[[nodiscard]] const char* role_name(int role);
+[[nodiscard]] const char* verdict_name(int verdict);
+[[nodiscard]] cyui::Tone verdict_tone(int verdict);
 void draw_stylometry(State& state, const Analysis& analysis);
 void draw_comparison(State& state, const Analysis& analysis);
 void draw_tool_page(State& state, const std::shared_ptr<const Analysis>& analysis, bool ai_page);
@@ -337,6 +476,8 @@ void flow(float width);
 [[nodiscard]] std::string finding_detail(const Document& document, const UnicodeFinding& finding);
 // A heading and a dimmed explanation at the top of a page.
 void page_header(const char* title, const char* subtitle);
+// A readable, translated label for a metadata key such as "last_modified_by".
+[[nodiscard]] std::string metadata_label(const std::string& key);
 [[nodiscard]] std::uint64_t mix_key(std::uint64_t seed, std::uint64_t value);
 
 } // namespace cytextlab::ui::detail

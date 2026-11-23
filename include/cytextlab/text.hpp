@@ -38,6 +38,13 @@ struct SourceLocation {
     std::string locator;
 };
 
+// A property read from the source file: author, creation date, producer, e-mail header...
+struct MetadataEntry {
+    std::string key;
+    std::string value;
+    bool operator==(const MetadataEntry&) const = default;
+};
+
 struct SourceInfo {
     std::string name;
     std::string sha256;
@@ -45,6 +52,9 @@ struct SourceInfo {
     std::string extractor;
     std::string extractor_version;
     std::vector<SourceLocation> locations;
+    std::vector<MetadataEntry> metadata;
+    // Content the extractor skipped or could only approximate (scanned pages, encrypted parts...).
+    std::vector<std::string> warnings;
 };
 
 struct DocumentOptions {
@@ -56,6 +66,8 @@ struct ExtractedText {
     std::string utf8;
     std::string encoding;
     std::vector<SourceLocation> locations;
+    std::vector<MetadataEntry> metadata;
+    std::vector<std::string> warnings;
 };
 
 class TextExtractor {

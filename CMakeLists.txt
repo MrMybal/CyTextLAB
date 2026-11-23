@@ -25,14 +25,16 @@ if(CYTEXTLAB_WITH_XLMR)
     set(CYTEXTLAB_WITH_ONNX ON)
 endif()
 
-add_library(CyTextLab STATIC src/text.cpp src/corpus.cpp src/conllu.cpp src/models.cpp src/report.cpp src/tools.cpp)
+add_library(CyTextLab STATIC src/text.cpp src/corpus.cpp src/conllu.cpp src/models.cpp src/report.cpp src/tools.cpp
+    src/extract.cpp src/extract_office.cpp src/extract_pdf.cpp src/extract_email.cpp src/forensics.cpp src/crypto.cpp
+    src/attribution.cpp third_party/miniz/miniz_tinfl.cpp)
 add_library(CyTextLab::CyTextLab ALIAS CyTextLab)
 target_compile_features(CyTextLab PUBLIC cxx_std_20)
 set_target_properties(CyTextLab PROPERTIES CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
 target_include_directories(CyTextLab
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
-    PRIVATE third_party/picosha2)
+    PRIVATE third_party/picosha2 third_party/miniz)
 target_link_libraries(CyTextLab PRIVATE ICU::uc ICU::i18n Threads::Threads)
 target_compile_definitions(CyTextLab PRIVATE CYTEXTLAB_VERSION="${PROJECT_VERSION}")
 if(WIN32)
@@ -121,6 +123,15 @@ if(CYTEXTLAB_BUILD_TESTS)
             WORKING_DIRECTORY "$<TARGET_FILE_DIR:cytextlab-readability-fr>")
     endif()
 
+    foreach(suite extract forensics)
+        add_executable(cytextlab-${suite}-tests tests/${suite}_tests.cpp)
+        target_link_libraries(cytextlab-${suite}-tests PRIVATE CyTextLab)
+        if(MSVC)
+            target_compile_options(cytextlab-${suite}-tests PRIVATE /utf-8)
+        endif()
+        add_test(NAME cytextlab-${suite} COMMAND cytextlab-${suite}-tests)
+    endforeach()
+
     if(CYTEXTLAB_WITH_XLMR)
         add_executable(cytextlab-almanach-eval tests/almanach_evaluation.cpp)
         target_link_libraries(cytextlab-almanach-eval PRIVATE CyTextLab)
@@ -144,6 +155,8 @@ install(DIRECTORY include/ DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/CyTextLab")
 install(FILES third_party/picosha2/LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/CyTextLab"
     RENAME PicoSHA2-LICENSE)
+install(FILES third_party/miniz/LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/CyTextLab"
+    RENAME miniz-LICENSE)
 install(EXPORT CyTextLabTargets NAMESPACE CyTextLab:: DESTINATION "${package_dir}")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/CyTextLabConfig.cmake"
               "${CMAKE_CURRENT_BINARY_DIR}/CyTextLabConfigVersion.cmake" DESTINATION "${package_dir}")

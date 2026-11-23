@@ -20,9 +20,11 @@ CyTextLab examines texts, compares documents and exports structured results. It 
 
 ## What you can do
 
-- Open TXT or Markdown files, inspect frequencies, document blocks and Unicode findings, then export a JSON report with the source SHA-256.
-- Compare writing style and locate shared passages through the C++ and MCP APIs.
-- Run the French readability tools and optional ALMAnaCH and DetectRL-X detectors. Models install in `data/models/`. Choose a local or shared download cache under **Options → Installation storage**.
+- Open text, Markdown, PDF, Word (DOCX), OpenDocument, e-mail (EML) and HTML files. File properties such as author, dates and mail relays are kept as metadata.
+- Find hidden characters, messages hidden in invisible characters, encoding traces, mixed typographic habits and encoded data. Every finding points to its position in the document viewer.
+- Explore frequencies, concordances and structure; measure style shifts; compare two documents; attribute a text to candidate authors with Burrows's Delta; break Caesar and Vigenère ciphers.
+- Keep an investigation in a case file with document fingerprints and annotations, then export a printable HTML expert report or a JSON report.
+- Run the French readability tools and optional ALMAnaCH and DetectRL-X detectors. Models install in `data/models/`. Choose a local or shared download cache under **Models → Installation storage**.
 - Try the [sample documents](documents-test/README.md), including paired human and generated texts and classical ciphers.
 
 ---
@@ -55,6 +57,7 @@ CyTextLab is licensed under MIT. See the project license and complete notices fo
 | --- | --- | --- |
 | [ICU4C](https://github.com/unicode-org/icu) | [Unicode License v3](https://github.com/unicode-org/icu/blob/main/icu4c/LICENSE) | Unicode segmentation and analysis |
 | [PicoSHA2](https://github.com/okdshin/PicoSHA2) | [MIT](third_party/picosha2/LICENSE) | SHA-256 |
+| [miniz](https://github.com/richgel999/miniz) inflate | [MIT](third_party/miniz/LICENSE) | DOCX, ODT and PDF decompression |
 | [CyUI](https://github.com/MrMybal/CyUI), [Dear ImGui](https://github.com/ocornut/imgui) | MIT | Desktop and embeddable workspace |
 | [CyToolsCore](https://github.com/MrMybal/CyToolsCore), [CyMCPSDK](https://github.com/MrMybal/CyMCPSDK), nlohmann/json | [MIT](LICENCES/) | MCP companion, transport and JSON bridge |
 | [CPython](https://github.com/python/cpython) | [PSF and bundled notices](https://github.com/python/cpython/blob/v3.13.9/LICENSE) | Private companion runtime |

@@ -297,6 +297,33 @@ void audit_regressions() {
     }, "cyclic dependency heads are rejected");
 }
 
+void attribution() {
+    const auto repeat = [](std::string_view sentence, int times) {
+        std::string text;
+        for (int index = 0; index < times; ++index) {
+            text += sentence;
+            text += ' ';
+        }
+        return text;
+    };
+    // Author A favours "le", "et", "donc"; author B favours "la", "mais", "car"; C is in between.
+    const auto a = Document::from_text(repeat("Le chat et le chien dorment donc le soir et le matin.", 40));
+    const auto b = Document::from_text(repeat("La pluie tombe mais la nuit est douce car la lune brille.", 40));
+    const auto c = Document::from_text(repeat("Le vent souffle mais la mer reste calme et belle.", 40));
+    const auto questioned = Document::from_text(repeat("Le train part et le quai se vide donc le bruit cesse.", 10));
+    const std::array candidates{AttributionCandidate{"A", {&a}}, AttributionCandidate{"B", {&b}},
+                                AttributionCandidate{"C", {&c}}};
+    const auto result = attribute_author(questioned, candidates, 50);
+    require(result.ranking.size() == 3 && result.ranking.front().label == "A" && result.ranking.front().delta,
+            "the closest candidate uses the same frequent words");
+    require(!result.features.empty() && result.questioned_words > 0, "attribution reports its features");
+    require(std::ranges::any_of(result.warnings, [](const std::string& warning) {
+        return warning.find("fewer than 1,000") != std::string::npos;
+    }), "short questioned texts are flagged");
+    const std::array one{AttributionCandidate{"A", {&a}}};
+    require(attribute_author(questioned, one).ranking.empty(), "one candidate is not enough");
+}
+
 } // namespace
 
 int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) {
@@ -309,6 +336,7 @@ int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) {
         models(directory.path);
         native_tools();
         audit_regressions();
+        attribution();
 #ifdef _WIN32
         if (argc == 2) {
             dll_tools(directory.path, argv[1]);

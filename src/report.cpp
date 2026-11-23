@@ -94,6 +94,23 @@ std::string report_json(const Document& document, const ReportOptions& options, 
         out << '}';
         separator = ",";
     }
+    out << "],\"metadata\":[";
+    separator = "";
+    for (const auto& entry : source.metadata) {
+        out << separator << "{\"key\":";
+        quoted(out, entry.key);
+        out << ",\"value\":";
+        quoted(out, entry.value);
+        out << '}';
+        separator = ",";
+    }
+    out << "],\"warnings\":[";
+    separator = "";
+    for (const auto& warning : source.warnings) {
+        out << separator;
+        quoted(out, warning);
+        separator = ",";
+    }
     out << "]},\"parameters\":{\"offset_unit\":\"utf8_bytes\",\"locale\":";
     quoted(out, document.options().locale);
     out << ",\"format\":\"" << (document.options().format == TextFormat::markdown ? "markdown" : "plain")

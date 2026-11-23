@@ -138,10 +138,53 @@ void draw_overview(State& state, const Analysis& analysis) {
     }
     cyui::space(6);
 
+    for (const auto& warning : source.warnings) {
+        cyui::callout(cyui::Tone::warning, warning.c_str());
+    }
     if (cyui::beginCard("##alerts", tr("Forensic alerts").c_str())) {
-        if (analysis.findings.empty()) {
+        const auto other_alert = [&](const char* id, std::size_t count, cyui::Tone tone, const char* name, const char* help, int view) {
+            if (!count) {
+                return;
+            }
+            const cyui::ScopedID scope(id);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            cyui::badge(format_count(count).c_str(), tone);
+            ImGui::SameLine();
+            unformatted(tr(name));
+            ImGui::TableNextColumn();
+            ImGui::PushTextWrapPos(0.0f);
+            cyui::textDim("%s", tr(help).c_str());
+            ImGui::PopTextWrapPos();
+            ImGui::TableNextColumn();
+            if (cyui::button(trLabel("Inspect").c_str())) {
+                state.hidden_view = view;
+                state.go(Page::unicode);
+            }
+        };
+        std::size_t mixed_typography{};
+        for (const auto& group : analysis.typography) {
+            mixed_typography += group.mixed ? 1 : 0;
+        }
+        const bool clean = analysis.findings.empty() && analysis.payloads.empty() && analysis.anomalies.empty() &&
+                           analysis.encoded.empty() && mixed_typography == 0;
+        if (clean) {
             cyui::callout(cyui::Tone::success, tr("No hidden, invisible or look-alike characters were found.").c_str());
         } else if (ImGui::BeginTable("##alert_rows", 3, ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("kind", ImGuiTableColumnFlags_WidthFixed, cyui::dp(190));
+            ImGui::TableSetupColumn("help", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn("action", ImGuiTableColumnFlags_WidthFixed, cyui::dp(90));
+            other_alert("payloads", analysis.payloads.size(), cyui::Tone::error, "Hidden messages",
+                        "The text carries data hidden in invisible characters.", 1);
+            other_alert("anomalies", analysis.anomalies.size(), cyui::Tone::warning, "Encoding",
+                        "Conversion traces: mixed line endings, lost bytes, mojibake or several encodings.", 2);
+            other_alert("typography", mixed_typography, cyui::Tone::info, "Typography",
+                        "Several typographic conventions are mixed: the text may assemble different sources.", 3);
+            other_alert("encoded", analysis.encoded.size(), cyui::Tone::info, "Encoded data",
+                        "Runs of base64, hexadecimal or other encodings that decode to readable data.", 4);
+            ImGui::EndTable();
+        }
+        if (!clean && !analysis.findings.empty() && ImGui::BeginTable("##alert_rows_characters", 3, ImGuiTableFlags_SizingStretchProp)) {
             ImGui::TableSetupColumn("kind", ImGuiTableColumnFlags_WidthFixed, cyui::dp(190));
             ImGui::TableSetupColumn("help", ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableSetupColumn("action", ImGuiTableColumnFlags_WidthFixed, cyui::dp(90));
@@ -166,6 +209,7 @@ void draw_overview(State& state, const Analysis& analysis) {
                     state.finding_filter.fill(false);
                     state.finding_filter[kind] = true;
                     state.finding_selected = -1;
+                    state.hidden_view = 0;
                     state.go(Page::unicode);
                 }
             }
@@ -231,6 +275,12 @@ void draw_overview(State& state, const Analysis& analysis) {
                 property_text("Size", format_count(stats.bytes) + " " + tr("bytes") + "  ·  " +
                               format_count(stats.code_points) + " " + tr("code points"));
                 property_text("Unicode version", unicode_version());
+                for (const auto& entry : source.metadata) {
+                    cyui::property(metadata_label(entry.key).c_str());
+                    ImGui::PushTextWrapPos(0.0f);
+                    unformatted(entry.value);
+                    ImGui::PopTextWrapPos();
+                }
                 cyui::endProperties();
             }
         }

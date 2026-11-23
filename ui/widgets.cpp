@@ -229,6 +229,10 @@ TextViewResult text_view(const char* id, TextViewState& state, std::string_view 
     }
 
     if (ImGui::BeginPopupContextWindow("##text_menu")) {
+        if (ImGui::MenuItem(trLabel("Annotate the selection…").c_str(), nullptr, false, state.selection.has_value())) {
+            result.annotate = true;
+        }
+        ImGui::Separator();
         if (ImGui::MenuItem(trLabel("Copy selected excerpt").c_str(), nullptr, false, state.selection.has_value()) &&
             state.selection && state.selection->end <= text.size()) {
             const std::string copied(text.substr(state.selection->begin, state.selection->end - state.selection->begin));
@@ -463,6 +467,24 @@ std::string finding_detail(const Document& document, const UnicodeFinding& findi
     }
     auto name = unicode_name(finding.code_point);
     return name.empty() ? std::string("—") : name;
+}
+
+std::string metadata_label(const std::string& key) {
+    static const std::array<std::pair<const char*, const char*>, 24> labels{{
+        {"title", "Title"}, {"author", "Author"}, {"created", "Created on"}, {"modified", "Modified on"},
+        {"last_modified_by", "Last modified by"}, {"producer", "Producer"}, {"creator", "Creator application"},
+        {"application", "Application"}, {"company", "Company"}, {"revision", "Revision"},
+        {"total_editing_time", "Total editing time"}, {"template", "Template"}, {"from", "From"}, {"to", "To"},
+        {"cc", "Cc"}, {"date", "Date"}, {"subject", "Subject"}, {"message_id", "Message ID"}, {"received", "Received"},
+        {"x_mailer", "Mail program"}, {"reply_to", "Reply to"}, {"return_path", "Return path"},
+        {"description", "Description"}, {"keywords", "Keywords"},
+    }};
+    for (const auto& [name, label] : labels) {
+        if (key == name) {
+            return tr(label);
+        }
+    }
+    return key;
 }
 
 void page_header(const char* title, const char* subtitle) {

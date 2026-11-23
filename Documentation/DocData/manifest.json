@@ -17,24 +17,74 @@
   "pages": [
     {
       "id": "analysis",
-      "title": "Analysis and reports",
-      "description": "Read frequencies, document structure, Unicode findings and readability results.",
+      "title": "Analysis views",
+      "description": "Read frequencies, structure, hidden characters, style, comparisons and tool results.",
       "section": "User guide",
       "parent": "overview",
       "order": 1,
-      "revision": "1",
+      "revision": "2",
       "locale": "en",
-      "html": "<h2 id=\"results\">Explore the results<a class=\"heading-anchor\" href=\"#/en/analysis/results\" aria-label=\"Link to Explore the results\">#</a></h2><ul>\n<li><strong>Frequencies</strong> shows counts and rates per 1,000 words.</li>\n<li><strong>Structure</strong> shows blocks and their byte ranges in the extracted UTF-8 text. Markdown headings, lists, quotations and code blocks appear as separate block types.</li>\n<li><strong>Unicode</strong> shows character findings with their code points and byte positions.</li>\n<li><strong>Tools</strong> runs a registered tool. On a Windows package with the French readability plugin, choose Kandel–Moles, Gunning–Conquet or LIX. A higher Kandel–Moles score suggests easier reading. Higher Gunning–Conquet and LIX scores suggest greater difficulty.</li>\n</ul>\n<h2 id=\"report\">Save a report<a class=\"heading-anchor\" href=\"#/en/analysis/report\" aria-label=\"Link to Save a report\">#</a></h2><p>The JSON report records the source SHA-256, analysis parameters, engine versions and results. Import a file before analyzing if you want the report to identify those original bytes. Editing the text creates a new source for the next analysis. Keep the original file if you need to reproduce the analysis later.</p>\n",
-      "text": "Explore the results # Frequencies shows counts and rates per 1,000 words. Structure shows blocks and their byte ranges in the extracted UTF-8 text. Markdown headings, lists, quotations and code blocks appear as separate block types. Unicode shows character findings with their code points and byte positions. Tools runs a registered tool. On a Windows package with the French readability plugin, choose Kandel–Moles, Gunning–Conquet or LIX. A higher Kandel–Moles score suggests easier reading. Higher Gunning–Conquet and LIX scores suggest greater difficulty. Save a report # The JSON report records the source SHA-256, analysis parameters, engine versions and results. Import a file before analyzing if you want the report to identify those original bytes. Editing the text creates a new source for the next analysis. Keep the original file if you need to reproduce the analysis later.",
+      "html": "<h2 id=\"explore\">Explore the text<a class=\"heading-anchor\" href=\"#/en/analysis/explore\" aria-label=\"Link to Explore the text\">#</a></h2><ul>\n<li><strong>Frequencies</strong> counts words and sequences of two to four words, with their rate per 1,000. Hide function words to keep the vocabulary that carries meaning, and select a row to highlight every occurrence.</li>\n<li><strong>Concordance</strong> lists each occurrence of a word or phrase with the words around it, and the collocates that occur nearby.</li>\n<li><strong>Structure</strong> shows blocks, sentences and topic segments. Sort sentences by length to find outliers.</li>\n</ul>\n<h2 id=\"hidden\">Look for what the eye does not see<a class=\"heading-anchor\" href=\"#/en/analysis/hidden\" aria-label=\"Link to Look for what the eye does not see\">#</a></h2><p><strong>Hidden characters</strong> has five tabs:</p>\n<ul>\n<li><strong>Characters</strong>: control, bidirectional, invisible, unusual space, mixed-script and look-alike characters, with their code point and name.</li>\n<li><strong>Hidden messages</strong>: text decoded from Unicode tag characters (ASCII smuggling), zero-width bit patterns, variation selectors and trailing whitespace.</li>\n<li><strong>Encoding</strong>: byte order marks, mixed line endings, lost bytes, mojibake, mixed accent encodings and files read as Windows-1252.</li>\n<li><strong>Typography</strong>: apostrophes, quotation marks, ellipses, dashes and spacing before punctuation. Several conventions in one text can reveal assembled sources.</li>\n<li><strong>Encoded data</strong>: base64, hexadecimal, percent-encoded, binary and decimal runs that decode to readable data.</li>\n</ul>\n<h2 id=\"style\">Style and comparison<a class=\"heading-anchor\" href=\"#/en/analysis/style\" aria-label=\"Link to Style and comparison\">#</a></h2><ul>\n<li><strong>Stylometry</strong> plots the style distance along the document. Peaks can mark a second author or a pasted passage.</li>\n<li><strong>Comparison</strong> sets a document B beside the analyzed text: differences by line or word, shared passages, style distance and distinctive words.</li>\n<li><strong>Cryptanalysis</strong> shows letter frequencies and the index of coincidence, ranks Caesar shifts, estimates Vigenère key lengths and recovers the key.</li>\n</ul>\n<h2 id=\"tools\">Tools and detectors<a class=\"heading-anchor\" href=\"#/en/analysis/tools\" aria-label=\"Link to Tools and detectors\">#</a></h2><p><strong>Tools and plugins</strong> runs the French readability indices. A higher Kandel–Moles score suggests easier reading; higher Gunning–Conquet and LIX scores suggest greater difficulty. <strong>AI signals</strong> runs the optional detectors once their models are installed. A score is a statistical indication, never proof.</p>\n",
+      "text": "Explore the text # Frequencies counts words and sequences of two to four words, with their rate per 1,000. Hide function words to keep the vocabulary that carries meaning, and select a row to highlight every occurrence. Concordance lists each occurrence of a word or phrase with the words around it, and the collocates that occur nearby. Structure shows blocks, sentences and topic segments. Sort sentences by length to find outliers. Look for what the eye does not see # Hidden characters has five tabs: Characters : control, bidirectional, invisible, unusual space, mixed-script and look-alike characters, with their code point and name. Hidden messages : text decoded from Unicode tag characters (ASCII smuggling), zero-width bit patterns, variation selectors and trailing whitespace. Encoding : byte order marks, mixed line endings, lost bytes, mojibake, mixed accent encodings and files read as Windows-1252. Typography : apostrophes, quotation marks, ellipses, dashes and spacing before punctuation. Several conventions in one text can reveal assembled sources. Encoded data : base64, hexadecimal, percent-encoded, binary and decimal runs that decode to readable data. Style and comparison # Stylometry plots the style distance along the document. Peaks can mark a second author or a pasted passage. Comparison sets a document B beside the analyzed text: differences by line or word, shared passages, style distance and distinctive words. Cryptanalysis shows letter frequencies and the index of coincidence, ranks Caesar shifts, estimates Vigenère key lengths and recovers the key. Tools and detectors # Tools and plugins runs the French readability indices. A higher Kandel–Moles score suggests easier reading; higher Gunning–Conquet and LIX scores suggest greater difficulty. AI signals runs the optional detectors once their models are installed. A score is a statistical indication, never proof.",
       "headings": [
         {
-          "id": "results",
-          "text": "Explore the results",
+          "id": "explore",
+          "text": "Explore the text",
+          "level": 2
+        },
+        {
+          "id": "hidden",
+          "text": "Look for what the eye does not see",
+          "level": 2
+        },
+        {
+          "id": "style",
+          "text": "Style and comparison",
+          "level": 2
+        },
+        {
+          "id": "tools",
+          "text": "Tools and detectors",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "investigation",
+      "title": "Investigations",
+      "description": "Keep documents and annotations in a case file, attribute a text and export the expert report.",
+      "section": "User guide",
+      "parent": "overview",
+      "order": 2,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"case\">The case file<a class=\"heading-anchor\" href=\"#/en/investigation/case\" aria-label=\"Link to The case file\">#</a></h2><p><strong>Case file</strong> gathers the documents of an investigation. Each document keeps its path, its SHA-256 and a role: questioned text, candidate author, reference or other. When you reopen a case, CyTextLab reads every file again and marks it <strong>Verified</strong>, <strong>Modified</strong> or <strong>Missing</strong>. The case file stores paths and fingerprints, never copies of the files; pasted texts are stored in it.</p>\n<p>Use <strong>File → Save the case</strong> (<strong>Ctrl+Shift+S</strong>) to write a <code>.cytextcase</code> file. Drop it on the window to reopen it.</p>\n<h2 id=\"annotate\">Annotate a finding<a class=\"heading-anchor\" href=\"#/en/investigation/annotate\" aria-label=\"Link to Annotate a finding\">#</a></h2><p>Select a passage in the document viewer, right-click it and choose <strong>Annotate the selection</strong>. Give a verdict (to check, relevant, false positive) and write your observation. Annotations appear in the viewer, in the case file and in the expert report.</p>\n<h2 id=\"attribution\">Attribute a text<a class=\"heading-anchor\" href=\"#/en/investigation/attribution\" aria-label=\"Link to Attribute a text\">#</a></h2><p>In <strong>Author attribution</strong>, add writing samples of at least two candidate authors. Group several samples under the same author name in the case file. CyTextLab compares the analyzed text with each candidate on the most frequent words (Burrows&#39;s Delta): the lower the value, the closer the style. The ranking is relative: the true author may be absent. Several thousand words per author give steadier results.</p>\n<h2 id=\"report\">Export the expert report<a class=\"heading-anchor\" href=\"#/en/investigation/report\" aria-label=\"Link to Export the expert report\">#</a></h2><p><strong>Ctrl+P</strong> writes an HTML report: the examined document and its properties, the findings, the results of the views you ran, the case documents with their integrity, and your annotations. Open it in a browser and print it to PDF.</p>\n",
+      "text": "The case file # Case file gathers the documents of an investigation. Each document keeps its path, its SHA-256 and a role: questioned text, candidate author, reference or other. When you reopen a case, CyTextLab reads every file again and marks it Verified , Modified or Missing . The case file stores paths and fingerprints, never copies of the files; pasted texts are stored in it. Use File → Save the case ( Ctrl+Shift+S ) to write a .cytextcase file. Drop it on the window to reopen it. Annotate a finding # Select a passage in the document viewer, right-click it and choose Annotate the selection . Give a verdict (to check, relevant, false positive) and write your observation. Annotations appear in the viewer, in the case file and in the expert report. Attribute a text # In Author attribution , add writing samples of at least two candidate authors. Group several samples under the same author name in the case file. CyTextLab compares the analyzed text with each candidate on the most frequent words (Burrows's Delta): the lower the value, the closer the style. The ranking is relative: the true author may be absent. Several thousand words per author give steadier results. Export the expert report # Ctrl+P writes an HTML report: the examined document and its properties, the findings, the results of the views you ran, the case documents with their integrity, and your annotations. Open it in a browser and print it to PDF.",
+      "headings": [
+        {
+          "id": "case",
+          "text": "The case file",
+          "level": 2
+        },
+        {
+          "id": "annotate",
+          "text": "Annotate a finding",
+          "level": 2
+        },
+        {
+          "id": "attribution",
+          "text": "Attribute a text",
           "level": 2
         },
         {
           "id": "report",
-          "text": "Save a report",
+          "text": "Export the expert report",
           "level": 2
         }
       ],
@@ -121,11 +171,11 @@
       "description": "Install a detector, resume transfers and choose download storage.",
       "section": "User guide",
       "parent": "overview",
-      "order": 2,
-      "revision": "1",
+      "order": 3,
+      "revision": "2",
       "locale": "en",
-      "html": "<h2 id=\"install\">Install a detector<a class=\"heading-anchor\" href=\"#/en/models/install\" aria-label=\"Link to Install a detector\">#</a></h2><p>Open <strong>Models</strong>, choose <strong>Download or resume</strong> for ALMAnaCH or DetectRL-X, and wait for verification. Each model uses about 1.12 GB for its weights and tokenizer. The two models install independently. <a href=\"https://huggingface.co/almanach/xlmr-chatgptdetect-noisy\" target=\"_blank\" rel=\"noopener noreferrer\">ALMAnaCH model card</a> · <a href=\"https://huggingface.co/WUJUNCHAO/DetectRL-X-XLM-RoBERTa-Detector-All\" target=\"_blank\" rel=\"noopener noreferrer\">DetectRL-X model card</a></p>\n<p>Installed models live under <code>data/models/</code> in the application folder. For a temporary override, both executables accept <code>--model-cache DIR</code>. The model panel requires XLM-R support. Installation requires HTTPS download support.</p>\n<h2 id=\"storage\">Choose download storage<a class=\"heading-anchor\" href=\"#/en/models/storage\" aria-label=\"Link to Choose download storage\">#</a></h2><p>Open <strong>Options → Installation storage</strong>. Select <strong>Local to CyTextLab</strong> to use the application&#39;s <code>runtime/download-cache/</code>, or select <strong>Shared folder</strong> and choose a location. Save and restart the app. The shared setting controls the download cache. Installed weights stay in <code>data/models/</code>.</p>\n<p>Use <strong>Pause download</strong> during transfer. <strong>Download or resume</strong> reuses compatible partial files in the same cache. The installer checks sizes and pinned SHA-256 values before publishing a model revision.</p>\n<h2 id=\"interpret\">Interpret a detection result<a class=\"heading-anchor\" href=\"#/en/models/interpret\" aria-label=\"Link to Interpret a detection result\">#</a></h2><p>Select a detector in <strong>Tools</strong> after analyzing the document. A result includes the model revision, score, threshold and evaluated word count. The desktop tools abstain on texts below 50 words and divide long inputs into windows. Treat each score as a signal to review alongside the source and context. False positives and missed detections vary with the corpus and threshold.</p>\n",
-      "text": "Install a detector # Open Models , choose Download or resume for ALMAnaCH or DetectRL-X, and wait for verification. Each model uses about 1.12 GB for its weights and tokenizer. The two models install independently. ALMAnaCH model card · DetectRL-X model card Installed models live under data/models/ in the application folder. For a temporary override, both executables accept --model-cache DIR . The model panel requires XLM-R support. Installation requires HTTPS download support. Choose download storage # Open Options → Installation storage . Select Local to CyTextLab to use the application's runtime/download-cache/ , or select Shared folder and choose a location. Save and restart the app. The shared setting controls the download cache. Installed weights stay in data/models/ . Use Pause download during transfer. Download or resume reuses compatible partial files in the same cache. The installer checks sizes and pinned SHA-256 values before publishing a model revision. Interpret a detection result # Select a detector in Tools after analyzing the document. A result includes the model revision, score, threshold and evaluated word count. The desktop tools abstain on texts below 50 words and divide long inputs into windows. Treat each score as a signal to review alongside the source and context. False positives and missed detections vary with the corpus and threshold.",
+      "html": "<h2 id=\"install\">Install a detector<a class=\"heading-anchor\" href=\"#/en/models/install\" aria-label=\"Link to Install a detector\">#</a></h2><p>Open <strong>Models → Manage detection models</strong>, choose <strong>Download or resume</strong> for ALMAnaCH or DetectRL-X, and wait for verification. Each model uses about 1.12 GB for its weights and tokenizer. The two models install independently. <a href=\"https://huggingface.co/almanach/xlmr-chatgptdetect-noisy\" target=\"_blank\" rel=\"noopener noreferrer\">ALMAnaCH model card</a> · <a href=\"https://huggingface.co/WUJUNCHAO/DetectRL-X-XLM-RoBERTa-Detector-All\" target=\"_blank\" rel=\"noopener noreferrer\">DetectRL-X model card</a></p>\n<p>Installed models live under <code>data/models/</code> in the application folder. For a temporary override, both executables accept <code>--model-cache DIR</code>. The model panel requires XLM-R support. Installation requires HTTPS download support.</p>\n<h2 id=\"storage\">Choose download storage<a class=\"heading-anchor\" href=\"#/en/models/storage\" aria-label=\"Link to Choose download storage\">#</a></h2><p>Open <strong>Models → Installation storage</strong>. Select <strong>Local to CyTextLab</strong> to use the application&#39;s <code>runtime/download-cache/</code>, or select <strong>Shared folder</strong> and choose a location. Save and restart the app. The shared setting controls the download cache. Installed weights stay in <code>data/models/</code>.</p>\n<p>Use <strong>Pause download</strong> during transfer. <strong>Download or resume</strong> reuses compatible partial files in the same cache. The installer checks sizes and pinned SHA-256 values before publishing a model revision.</p>\n<h2 id=\"interpret\">Interpret a detection result<a class=\"heading-anchor\" href=\"#/en/models/interpret\" aria-label=\"Link to Interpret a detection result\">#</a></h2><p>Open <strong>AI signals</strong> after analyzing the document and run a detector, or <strong>Run every detector</strong>. A result includes the model revision, score, threshold and evaluated word count. The desktop tools abstain on texts below 50 words and divide long inputs into windows. Treat each score as a signal to review alongside the source and context. False positives and missed detections vary with the corpus and threshold.</p>\n",
+      "text": "Install a detector # Open Models → Manage detection models , choose Download or resume for ALMAnaCH or DetectRL-X, and wait for verification. Each model uses about 1.12 GB for its weights and tokenizer. The two models install independently. ALMAnaCH model card · DetectRL-X model card Installed models live under data/models/ in the application folder. For a temporary override, both executables accept --model-cache DIR . The model panel requires XLM-R support. Installation requires HTTPS download support. Choose download storage # Open Models → Installation storage . Select Local to CyTextLab to use the application's runtime/download-cache/ , or select Shared folder and choose a location. Save and restart the app. The shared setting controls the download cache. Installed weights stay in data/models/ . Use Pause download during transfer. Download or resume reuses compatible partial files in the same cache. The installer checks sizes and pinned SHA-256 values before publishing a model revision. Interpret a detection result # Open AI signals after analyzing the document and run a detector, or Run every detector . A result includes the model revision, score, threshold and evaluated word count. The desktop tools abstain on texts below 50 words and divide long inputs into windows. Treat each score as a signal to review alongside the source and context. False positives and missed detections vary with the corpus and threshold.",
       "headings": [
         {
           "id": "install",
@@ -156,17 +206,22 @@
     {
       "id": "overview",
       "title": "CyTextLab manual",
-      "description": "Start the desktop application and analyze a text.",
+      "description": "Start the desktop application and examine a document.",
       "section": "User guide",
       "order": 0,
-      "revision": "1",
+      "revision": "2",
       "locale": "en",
-      "html": "<p>CyTextLab is a local text-analysis workspace for reviewing documents, comparing passages and examining Unicode. The Windows application offers English and French interface labels through <strong>Language</strong>.</p>\n<h2 id=\"getting-started\">Analyze a document<a class=\"heading-anchor\" href=\"#/en/overview/getting-started\" aria-label=\"Link to Analyze a document\">#</a></h2><ol>\n<li>Run <code>bin/CyTextLab.exe</code> from the installed package.</li>\n<li>Use the folder icon to open a TXT or Markdown file, or paste text into <strong>Source text</strong>.</li>\n<li>Select <strong>Analyze</strong> and open <strong>Overview</strong> for counts, average sentence length and the source fingerprint.</li>\n<li>Use the save icon to export a JSON report.</li>\n</ol>\n<p>Continue with <a href=\"#/en/analysis\">analysis and reports</a>, <a href=\"#/en/models\">model installation</a> or <a href=\"#/en/mcp\">MCP clients</a>.</p>\n",
-      "text": "CyTextLab is a local text-analysis workspace for reviewing documents, comparing passages and examining Unicode. The Windows application offers English and French interface labels through Language . Analyze a document # Run bin/CyTextLab.exe from the installed package. Use the folder icon to open a TXT or Markdown file, or paste text into Source text . Select Analyze and open Overview for counts, average sentence length and the source fingerprint. Use the save icon to export a JSON report. Continue with analysis and reports , model installation or MCP clients .",
+      "html": "<p>CyTextLab is a local workbench for examining texts: hidden characters, conversion traces, style shifts, shared passages, authorship and classical ciphers. Every finding points to its exact position in the document. The Windows application offers English and French labels under <strong>View → Language</strong>.</p>\n<h2 id=\"getting-started\">Examine a document<a class=\"heading-anchor\" href=\"#/en/overview/getting-started\" aria-label=\"Link to Examine a document\">#</a></h2><ol>\n<li>Run <code>bin/CyTextLab.exe</code> from the installed package.</li>\n<li>Open a file with <strong>Ctrl+O</strong>, drop it on the window, or paste text with <strong>Ctrl+Shift+V</strong>. CyTextLab reads text, Markdown, PDF, Word (DOCX), OpenDocument (ODT), e-mail (EML) and HTML files.</li>\n<li>The analysis runs at once. <strong>Overview</strong> shows the counts, the forensic alerts and the file&#39;s provenance: SHA-256, encoding, author, dates or mail relays when the file records them.</li>\n<li>Choose a view in the left column. Select a row to highlight it in the <strong>document viewer</strong> on the right. Click a character there to inspect its code point and bytes, and press <strong>Ctrl+F</strong> to search.</li>\n</ol>\n<h2 id=\"saving\">Keep and share your work<a class=\"heading-anchor\" href=\"#/en/overview/saving\" aria-label=\"Link to Keep and share your work\">#</a></h2><ul>\n<li><strong>Ctrl+S</strong> saves the JSON report, with every value and its byte offsets.</li>\n<li><strong>Ctrl+P</strong> exports the expert report as an HTML page that you can print to PDF.</li>\n<li>The case file keeps the documents of an investigation and your annotations. See <a href=\"#/en/investigation\">investigations</a>.</li>\n</ul>\n<p>Continue with <a href=\"#/en/analysis\">analysis views</a>, <a href=\"#/en/investigation\">investigations</a>, <a href=\"#/en/models\">model installation</a> or <a href=\"#/en/mcp\">MCP clients</a>.</p>\n",
+      "text": "CyTextLab is a local workbench for examining texts: hidden characters, conversion traces, style shifts, shared passages, authorship and classical ciphers. Every finding points to its exact position in the document. The Windows application offers English and French labels under View → Language . Examine a document # Run bin/CyTextLab.exe from the installed package. Open a file with Ctrl+O , drop it on the window, or paste text with Ctrl+Shift+V . CyTextLab reads text, Markdown, PDF, Word (DOCX), OpenDocument (ODT), e-mail (EML) and HTML files. The analysis runs at once. Overview shows the counts, the forensic alerts and the file's provenance: SHA-256, encoding, author, dates or mail relays when the file records them. Choose a view in the left column. Select a row to highlight it in the document viewer on the right. Click a character there to inspect its code point and bytes, and press Ctrl+F to search. Keep and share your work # Ctrl+S saves the JSON report, with every value and its byte offsets. Ctrl+P exports the expert report as an HTML page that you can print to PDF. The case file keeps the documents of an investigation and your annotations. See investigations . Continue with analysis views , investigations , model installation or MCP clients .",
       "headings": [
         {
           "id": "getting-started",
-          "text": "Analyze a document",
+          "text": "Examine a document",
+          "level": 2
+        },
+        {
+          "id": "saving",
+          "text": "Keep and share your work",
           "level": 2
         }
       ],
@@ -175,7 +230,9 @@
       "code": "",
       "assets": [],
       "links": [
+        "#/en/investigation",
         "#/en/analysis",
+        "#/en/investigation",
         "#/en/models",
         "#/en/mcp"
       ],
@@ -183,24 +240,34 @@
     },
     {
       "id": "analysis",
-      "title": "Analyses et rapports",
-      "description": "Lire les fréquences, la structure, les observations Unicode et les indices de lisibilité.",
+      "title": "Vues d’analyse",
+      "description": "Lire les fréquences, la structure, les caractères cachés, le style, les comparaisons et les résultats des outils.",
       "section": "Guide utilisateur",
       "parent": "overview",
       "order": 1,
-      "sourceRevision": "1",
+      "sourceRevision": "2",
       "locale": "fr",
-      "html": "<h2 id=\"results\">Explorer les résultats<a class=\"heading-anchor\" href=\"#/fr/analysis/results\" aria-label=\"Lien vers Explorer les résultats\">#</a></h2><ul>\n<li><strong>Fréquences</strong> affiche les effectifs et les taux pour 1 000 mots.</li>\n<li><strong>Structure</strong> affiche les blocs et leurs intervalles en octets dans le texte extrait en UTF-8. Les titres Markdown, les listes, les citations et les blocs de code sont identifiés par leur type.</li>\n<li><strong>Unicode</strong> affiche les observations sur les caractères, leurs points de code et leur position en octets.</li>\n<li><strong>Outils</strong> exécute un outil enregistré. Dans le paquet Windows qui inclut le plugin de lisibilité française, choisissez Kandel–Moles, Gunning–Conquet ou LIX. Un score Kandel–Moles plus élevé indique une lecture estimée plus facile. Pour Gunning–Conquet et LIX, un score plus élevé indique une difficulté estimée plus grande.</li>\n</ul>\n<h2 id=\"report\">Enregistrer un rapport<a class=\"heading-anchor\" href=\"#/fr/analysis/report\" aria-label=\"Lien vers Enregistrer un rapport\">#</a></h2><p>Le rapport JSON contient l’empreinte SHA-256 de la source, les paramètres d’analyse, les versions du moteur et les résultats. Importez un fichier pour identifier ses octets d’origine dans le rapport. Une modification du texte crée une nouvelle source pour l’analyse suivante. Conservez le fichier d’origine pour pouvoir reproduire l’analyse.</p>\n",
-      "text": "Explorer les résultats # Fréquences affiche les effectifs et les taux pour 1 000 mots. Structure affiche les blocs et leurs intervalles en octets dans le texte extrait en UTF-8. Les titres Markdown, les listes, les citations et les blocs de code sont identifiés par leur type. Unicode affiche les observations sur les caractères, leurs points de code et leur position en octets. Outils exécute un outil enregistré. Dans le paquet Windows qui inclut le plugin de lisibilité française, choisissez Kandel–Moles, Gunning–Conquet ou LIX. Un score Kandel–Moles plus élevé indique une lecture estimée plus facile. Pour Gunning–Conquet et LIX, un score plus élevé indique une difficulté estimée plus grande. Enregistrer un rapport # Le rapport JSON contient l’empreinte SHA-256 de la source, les paramètres d’analyse, les versions du moteur et les résultats. Importez un fichier pour identifier ses octets d’origine dans le rapport. Une modification du texte crée une nouvelle source pour l’analyse suivante. Conservez le fichier d’origine pour pouvoir reproduire l’analyse.",
+      "html": "<h2 id=\"explore\">Explorer le texte<a class=\"heading-anchor\" href=\"#/fr/analysis/explore\" aria-label=\"Lien vers Explorer le texte\">#</a></h2><ul>\n<li><strong>Fréquences</strong> compte les mots et les suites de deux à quatre mots, avec leur taux pour 1 000. Masquez les mots grammaticaux pour garder le vocabulaire porteur de sens, et sélectionnez une ligne pour surligner chaque occurrence.</li>\n<li><strong>Concordance</strong> liste chaque occurrence d’un mot ou d’une expression avec les mots qui l’entourent, ainsi que les cooccurrents.</li>\n<li><strong>Structure</strong> affiche les blocs, les phrases et les segments thématiques. Triez les phrases par longueur pour repérer les cas atypiques.</li>\n</ul>\n<h2 id=\"hidden\">Chercher ce que l’œil ne voit pas<a class=\"heading-anchor\" href=\"#/fr/analysis/hidden\" aria-label=\"Lien vers Chercher ce que l’œil ne voit pas\">#</a></h2><p><strong>Caractères cachés</strong> comporte cinq onglets :</p>\n<ul>\n<li><strong>Caractères</strong> : caractères de contrôle, bidirectionnels, invisibles, espaces inhabituelles, écritures mélangées et caractères trompeurs, avec leur point de code et leur nom.</li>\n<li><strong>Messages cachés</strong> : texte décodé depuis des caractères d’étiquette Unicode (ASCII dissimulé), des motifs binaires de largeur nulle, des sélecteurs de variante ou des espaces de fin de ligne.</li>\n<li><strong>Encodage</strong> : marques d’ordre des octets, fins de ligne mélangées, octets perdus, mojibake, accents codés de deux façons et fichiers lus en Windows-1252.</li>\n<li><strong>Typographie</strong> : apostrophes, guillemets, points de suspension, tirets et espaces avant la ponctuation. Plusieurs conventions dans un même texte peuvent révéler des sources assemblées.</li>\n<li><strong>Données encodées</strong> : suites en base64, hexadécimal, encodage pour cent, binaire ou décimal qui se décodent en données lisibles.</li>\n</ul>\n<h2 id=\"style\">Style et comparaison<a class=\"heading-anchor\" href=\"#/fr/analysis/style\" aria-label=\"Lien vers Style et comparaison\">#</a></h2><ul>\n<li><strong>Stylométrie</strong> trace la distance de style le long du document. Les pics peuvent signaler un second auteur ou un passage collé.</li>\n<li><strong>Comparaison</strong> place un document B à côté du texte analysé : différences par ligne ou par mot, passages communs, distance de style et mots caractéristiques.</li>\n<li><strong>Cryptanalyse</strong> affiche les fréquences des lettres et l’indice de coïncidence, classe les décalages de César, estime la longueur d’une clé de Vigenère et retrouve la clé.</li>\n</ul>\n<h2 id=\"tools\">Outils et détecteurs<a class=\"heading-anchor\" href=\"#/fr/analysis/tools\" aria-label=\"Lien vers Outils et détecteurs\">#</a></h2><p><strong>Outils et plugins</strong> calcule les indices de lisibilité du français. Un score Kandel–Moles plus élevé indique une lecture plus facile ; pour Gunning–Conquet et LIX, un score plus élevé indique une difficulté plus grande. <strong>Signaux IA</strong> lance les détecteurs facultatifs une fois leurs modèles installés. Un score est une indication statistique, jamais une preuve.</p>\n",
+      "text": "Explorer le texte # Fréquences compte les mots et les suites de deux à quatre mots, avec leur taux pour 1 000. Masquez les mots grammaticaux pour garder le vocabulaire porteur de sens, et sélectionnez une ligne pour surligner chaque occurrence. Concordance liste chaque occurrence d’un mot ou d’une expression avec les mots qui l’entourent, ainsi que les cooccurrents. Structure affiche les blocs, les phrases et les segments thématiques. Triez les phrases par longueur pour repérer les cas atypiques. Chercher ce que l’œil ne voit pas # Caractères cachés comporte cinq onglets : Caractères : caractères de contrôle, bidirectionnels, invisibles, espaces inhabituelles, écritures mélangées et caractères trompeurs, avec leur point de code et leur nom. Messages cachés : texte décodé depuis des caractères d’étiquette Unicode (ASCII dissimulé), des motifs binaires de largeur nulle, des sélecteurs de variante ou des espaces de fin de ligne. Encodage : marques d’ordre des octets, fins de ligne mélangées, octets perdus, mojibake, accents codés de deux façons et fichiers lus en Windows-1252. Typographie : apostrophes, guillemets, points de suspension, tirets et espaces avant la ponctuation. Plusieurs conventions dans un même texte peuvent révéler des sources assemblées. Données encodées : suites en base64, hexadécimal, encodage pour cent, binaire ou décimal qui se décodent en données lisibles. Style et comparaison # Stylométrie trace la distance de style le long du document. Les pics peuvent signaler un second auteur ou un passage collé. Comparaison place un document B à côté du texte analysé : différences par ligne ou par mot, passages communs, distance de style et mots caractéristiques. Cryptanalyse affiche les fréquences des lettres et l’indice de coïncidence, classe les décalages de César, estime la longueur d’une clé de Vigenère et retrouve la clé. Outils et détecteurs # Outils et plugins calcule les indices de lisibilité du français. Un score Kandel–Moles plus élevé indique une lecture plus facile ; pour Gunning–Conquet et LIX, un score plus élevé indique une difficulté plus grande. Signaux IA lance les détecteurs facultatifs une fois leurs modèles installés. Un score est une indication statistique, jamais une preuve.",
       "headings": [
         {
-          "id": "results",
-          "text": "Explorer les résultats",
+          "id": "explore",
+          "text": "Explorer le texte",
           "level": 2
         },
         {
-          "id": "report",
-          "text": "Enregistrer un rapport",
+          "id": "hidden",
+          "text": "Chercher ce que l’œil ne voit pas",
+          "level": 2
+        },
+        {
+          "id": "style",
+          "text": "Style et comparaison",
+          "level": 2
+        },
+        {
+          "id": "tools",
+          "text": "Outils et détecteurs",
           "level": 2
         }
       ],
@@ -210,7 +277,48 @@
       "assets": [],
       "links": [],
       "kind": "guide",
-      "revision": "ba118708d762"
+      "revision": "0949e614a2f8"
+    },
+    {
+      "id": "investigation",
+      "title": "Enquêtes",
+      "description": "Conserver documents et annotations dans un dossier, attribuer un texte et exporter le rapport d’expertise.",
+      "section": "Guide utilisateur",
+      "parent": "overview",
+      "order": 2,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"case\">Le dossier<a class=\"heading-anchor\" href=\"#/fr/investigation/case\" aria-label=\"Lien vers Le dossier\">#</a></h2><p><strong>Dossier</strong> rassemble les documents d’une enquête. Chaque document conserve son chemin, son SHA-256 et un rôle : texte en question, auteur candidat, référence ou autre. À la réouverture d’un dossier, CyTextLab relit chaque fichier et l’indique <strong>Vérifié</strong>, <strong>Modifié</strong> ou <strong>Introuvable</strong>. Le dossier enregistre les chemins et les empreintes, jamais de copie des fichiers ; les textes collés y sont conservés.</p>\n<p>Utilisez <strong>Fichier → Enregistrer le dossier</strong> (<strong>Ctrl+Maj+S</strong>) pour écrire un fichier <code>.cytextcase</code>. Déposez-le sur la fenêtre pour le rouvrir.</p>\n<h2 id=\"annotate\">Annoter une observation<a class=\"heading-anchor\" href=\"#/fr/investigation/annotate\" aria-label=\"Lien vers Annoter une observation\">#</a></h2><p>Sélectionnez un passage dans la visionneuse, faites un clic droit puis choisissez <strong>Annoter la sélection</strong>. Indiquez un verdict (à vérifier, pertinent, faux positif) et rédigez votre observation. Les annotations apparaissent dans la visionneuse, dans le dossier et dans le rapport d’expertise.</p>\n<h2 id=\"attribution\">Attribuer un texte<a class=\"heading-anchor\" href=\"#/fr/investigation/attribution\" aria-label=\"Lien vers Attribuer un texte\">#</a></h2><p>Dans <strong>Attribution d’auteur</strong>, ajoutez des échantillons d’au moins deux auteurs candidats. Regroupez plusieurs échantillons sous le même nom d’auteur dans le dossier. CyTextLab compare le texte analysé à chaque candidat sur les mots les plus fréquents (Delta de Burrows) : plus la valeur est basse, plus le style est proche. Le classement est relatif : le véritable auteur peut être absent. Quelques milliers de mots par auteur donnent des résultats plus stables.</p>\n<h2 id=\"report\">Exporter le rapport d’expertise<a class=\"heading-anchor\" href=\"#/fr/investigation/report\" aria-label=\"Lien vers Exporter le rapport d’expertise\">#</a></h2><p><strong>Ctrl+P</strong> écrit un rapport HTML : le document examiné et ses propriétés, les observations, les résultats des vues lancées, les documents du dossier avec leur intégrité, et vos annotations. Ouvrez-le dans un navigateur et imprimez-le en PDF.</p>\n",
+      "text": "Le dossier # Dossier rassemble les documents d’une enquête. Chaque document conserve son chemin, son SHA-256 et un rôle : texte en question, auteur candidat, référence ou autre. À la réouverture d’un dossier, CyTextLab relit chaque fichier et l’indique Vérifié , Modifié ou Introuvable . Le dossier enregistre les chemins et les empreintes, jamais de copie des fichiers ; les textes collés y sont conservés. Utilisez Fichier → Enregistrer le dossier ( Ctrl+Maj+S ) pour écrire un fichier .cytextcase . Déposez-le sur la fenêtre pour le rouvrir. Annoter une observation # Sélectionnez un passage dans la visionneuse, faites un clic droit puis choisissez Annoter la sélection . Indiquez un verdict (à vérifier, pertinent, faux positif) et rédigez votre observation. Les annotations apparaissent dans la visionneuse, dans le dossier et dans le rapport d’expertise. Attribuer un texte # Dans Attribution d’auteur , ajoutez des échantillons d’au moins deux auteurs candidats. Regroupez plusieurs échantillons sous le même nom d’auteur dans le dossier. CyTextLab compare le texte analysé à chaque candidat sur les mots les plus fréquents (Delta de Burrows) : plus la valeur est basse, plus le style est proche. Le classement est relatif : le véritable auteur peut être absent. Quelques milliers de mots par auteur donnent des résultats plus stables. Exporter le rapport d’expertise # Ctrl+P écrit un rapport HTML : le document examiné et ses propriétés, les observations, les résultats des vues lancées, les documents du dossier avec leur intégrité, et vos annotations. Ouvrez-le dans un navigateur et imprimez-le en PDF.",
+      "headings": [
+        {
+          "id": "case",
+          "text": "Le dossier",
+          "level": 2
+        },
+        {
+          "id": "annotate",
+          "text": "Annoter une observation",
+          "level": 2
+        },
+        {
+          "id": "attribution",
+          "text": "Attribuer un texte",
+          "level": 2
+        },
+        {
+          "id": "report",
+          "text": "Exporter le rapport d’expertise",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "ed0098bf576a"
     },
     {
       "id": "library",
@@ -290,11 +398,11 @@
       "description": "Installer un détecteur, reprendre un transfert et choisir le cache de téléchargement.",
       "section": "Guide utilisateur",
       "parent": "overview",
-      "order": 2,
-      "sourceRevision": "1",
+      "order": 3,
+      "sourceRevision": "2",
       "locale": "fr",
-      "html": "<h2 id=\"install\">Installer un détecteur<a class=\"heading-anchor\" href=\"#/fr/models/install\" aria-label=\"Lien vers Installer un détecteur\">#</a></h2><p>Ouvrez <strong>Modèles</strong>, choisissez <strong>Télécharger ou reprendre</strong> pour ALMAnaCH ou DetectRL-X, puis attendez la vérification. Les poids et le tokenizer occupent environ 1,12 Go par modèle. Les deux modèles s’installent séparément. <a href=\"https://huggingface.co/almanach/xlmr-chatgptdetect-noisy\" target=\"_blank\" rel=\"noopener noreferrer\">Fiche ALMAnaCH</a> · <a href=\"https://huggingface.co/WUJUNCHAO/DetectRL-X-XLM-RoBERTa-Detector-All\" target=\"_blank\" rel=\"noopener noreferrer\">Fiche DetectRL-X</a></p>\n<p>Les modèles installés se trouvent dans <code>data/models/</code>, à la racine de l’application. Les deux exécutables acceptent <code>--model-cache DIR</code> pour utiliser temporairement un autre dossier. Le panneau nécessite le moteur XLM-R. L’installation nécessite la prise en charge des téléchargements HTTPS.</p>\n<h2 id=\"storage\">Choisir le cache de téléchargement<a class=\"heading-anchor\" href=\"#/fr/models/storage\" aria-label=\"Lien vers Choisir le cache de téléchargement\">#</a></h2><p>Ouvrez <strong>Options → Stockage de l’installation</strong>. Choisissez <strong>Local à CyTextLab</strong> pour utiliser <code>runtime/download-cache/</code>, ou sélectionnez <strong>Dossier partagé</strong> et indiquez un emplacement. Enregistrez puis relancez l’application. Ce choix s’applique au cache de téléchargement. Les poids installés restent dans <code>data/models/</code>.</p>\n<p>Utilisez <strong>Mettre en pause</strong> pendant le transfert. <strong>Télécharger ou reprendre</strong> réutilise les fichiers partiels compatibles dans le même cache. L’installation vérifie la taille et l’empreinte SHA-256 attendues avant de rendre la révision disponible.</p>\n<h2 id=\"interpret\">Interpréter une détection<a class=\"heading-anchor\" href=\"#/fr/models/interpret\" aria-label=\"Lien vers Interpréter une détection\">#</a></h2><p>Après l’analyse, sélectionnez un détecteur dans <strong>Outils</strong>. Le résultat contient la révision du modèle, le score, le seuil et le nombre de mots évalués. Les outils s’abstiennent sous 50 mots et découpent les textes longs en fenêtres. Examinez chaque score avec la source et son contexte. Les faux positifs et les détections manquées varient selon le corpus et le seuil.</p>\n",
-      "text": "Installer un détecteur # Ouvrez Modèles , choisissez Télécharger ou reprendre pour ALMAnaCH ou DetectRL-X, puis attendez la vérification. Les poids et le tokenizer occupent environ 1,12 Go par modèle. Les deux modèles s’installent séparément. Fiche ALMAnaCH · Fiche DetectRL-X Les modèles installés se trouvent dans data/models/ , à la racine de l’application. Les deux exécutables acceptent --model-cache DIR pour utiliser temporairement un autre dossier. Le panneau nécessite le moteur XLM-R. L’installation nécessite la prise en charge des téléchargements HTTPS. Choisir le cache de téléchargement # Ouvrez Options → Stockage de l’installation . Choisissez Local à CyTextLab pour utiliser runtime/download-cache/ , ou sélectionnez Dossier partagé et indiquez un emplacement. Enregistrez puis relancez l’application. Ce choix s’applique au cache de téléchargement. Les poids installés restent dans data/models/ . Utilisez Mettre en pause pendant le transfert. Télécharger ou reprendre réutilise les fichiers partiels compatibles dans le même cache. L’installation vérifie la taille et l’empreinte SHA-256 attendues avant de rendre la révision disponible. Interpréter une détection # Après l’analyse, sélectionnez un détecteur dans Outils . Le résultat contient la révision du modèle, le score, le seuil et le nombre de mots évalués. Les outils s’abstiennent sous 50 mots et découpent les textes longs en fenêtres. Examinez chaque score avec la source et son contexte. Les faux positifs et les détections manquées varient selon le corpus et le seuil.",
+      "html": "<h2 id=\"install\">Installer un détecteur<a class=\"heading-anchor\" href=\"#/fr/models/install\" aria-label=\"Lien vers Installer un détecteur\">#</a></h2><p>Ouvrez <strong>Modèles → Gérer les modèles de détection</strong>, choisissez <strong>Télécharger ou reprendre</strong> pour ALMAnaCH ou DetectRL-X, puis attendez la vérification. Les poids et le tokenizer occupent environ 1,12 Go par modèle. Les deux modèles s’installent séparément. <a href=\"https://huggingface.co/almanach/xlmr-chatgptdetect-noisy\" target=\"_blank\" rel=\"noopener noreferrer\">Fiche ALMAnaCH</a> · <a href=\"https://huggingface.co/WUJUNCHAO/DetectRL-X-XLM-RoBERTa-Detector-All\" target=\"_blank\" rel=\"noopener noreferrer\">Fiche DetectRL-X</a></p>\n<p>Les modèles installés se trouvent dans <code>data/models/</code>, à la racine de l’application. Les deux exécutables acceptent <code>--model-cache DIR</code> pour utiliser temporairement un autre dossier. Le panneau nécessite le moteur XLM-R. L’installation nécessite la prise en charge des téléchargements HTTPS.</p>\n<h2 id=\"storage\">Choisir le cache de téléchargement<a class=\"heading-anchor\" href=\"#/fr/models/storage\" aria-label=\"Lien vers Choisir le cache de téléchargement\">#</a></h2><p>Ouvrez <strong>Modèles → Stockage de l’installation</strong>. Choisissez <strong>Local à CyTextLab</strong> pour utiliser <code>runtime/download-cache/</code>, ou sélectionnez <strong>Dossier partagé</strong> et indiquez un emplacement. Enregistrez puis relancez l’application. Ce choix s’applique au cache de téléchargement. Les poids installés restent dans <code>data/models/</code>.</p>\n<p>Utilisez <strong>Mettre en pause</strong> pendant le transfert. <strong>Télécharger ou reprendre</strong> réutilise les fichiers partiels compatibles dans le même cache. L’installation vérifie la taille et l’empreinte SHA-256 attendues avant de rendre la révision disponible.</p>\n<h2 id=\"interpret\">Interpréter une détection<a class=\"heading-anchor\" href=\"#/fr/models/interpret\" aria-label=\"Lien vers Interpréter une détection\">#</a></h2><p>Après l’analyse, ouvrez <strong>Signaux IA</strong> et lancez un détecteur, ou <strong>Lancer tous les détecteurs</strong>. Le résultat contient la révision du modèle, le score, le seuil et le nombre de mots évalués. Les outils s’abstiennent sous 50 mots et découpent les textes longs en fenêtres. Examinez chaque score avec la source et son contexte. Les faux positifs et les détections manquées varient selon le corpus et le seuil.</p>\n",
+      "text": "Installer un détecteur # Ouvrez Modèles → Gérer les modèles de détection , choisissez Télécharger ou reprendre pour ALMAnaCH ou DetectRL-X, puis attendez la vérification. Les poids et le tokenizer occupent environ 1,12 Go par modèle. Les deux modèles s’installent séparément. Fiche ALMAnaCH · Fiche DetectRL-X Les modèles installés se trouvent dans data/models/ , à la racine de l’application. Les deux exécutables acceptent --model-cache DIR pour utiliser temporairement un autre dossier. Le panneau nécessite le moteur XLM-R. L’installation nécessite la prise en charge des téléchargements HTTPS. Choisir le cache de téléchargement # Ouvrez Modèles → Stockage de l’installation . Choisissez Local à CyTextLab pour utiliser runtime/download-cache/ , ou sélectionnez Dossier partagé et indiquez un emplacement. Enregistrez puis relancez l’application. Ce choix s’applique au cache de téléchargement. Les poids installés restent dans data/models/ . Utilisez Mettre en pause pendant le transfert. Télécharger ou reprendre réutilise les fichiers partiels compatibles dans le même cache. L’installation vérifie la taille et l’empreinte SHA-256 attendues avant de rendre la révision disponible. Interpréter une détection # Après l’analyse, ouvrez Signaux IA et lancez un détecteur, ou Lancer tous les détecteurs . Le résultat contient la révision du modèle, le score, le seuil et le nombre de mots évalués. Les outils s’abstiennent sous 50 mots et découpent les textes longs en fenêtres. Examinez chaque score avec la source et son contexte. Les faux positifs et les détections manquées varient selon le corpus et le seuil.",
       "headings": [
         {
           "id": "install",
@@ -321,22 +429,27 @@
         "https://huggingface.co/WUJUNCHAO/DetectRL-X-XLM-RoBERTa-Detector-All"
       ],
       "kind": "guide",
-      "revision": "671745b3a105"
+      "revision": "4e5334d2a500"
     },
     {
       "id": "overview",
       "title": "Manuel de CyTextLab",
-      "description": "Démarrer l’application et analyser un texte.",
+      "description": "Lancer l’application et examiner un document.",
       "section": "Guide utilisateur",
       "order": 0,
-      "sourceRevision": "1",
+      "sourceRevision": "2",
       "locale": "fr",
-      "html": "<p>CyTextLab analyse les textes localement pour examiner des documents, comparer des passages et repérer des caractères Unicode. Sur Windows, le menu <strong>Langue</strong> permet de choisir l’anglais ou le français.</p>\n<h2 id=\"getting-started\">Analyser un document<a class=\"heading-anchor\" href=\"#/fr/overview/getting-started\" aria-label=\"Lien vers Analyser un document\">#</a></h2><ol>\n<li>Lancez <code>bin/CyTextLab.exe</code> depuis le paquet installé.</li>\n<li>Utilisez l’icône de dossier pour ouvrir un fichier TXT ou Markdown, ou collez du texte dans <strong>Texte source</strong>.</li>\n<li>Cliquez sur <strong>Analyser</strong>, puis ouvrez <strong>Synthèse</strong> pour consulter les effectifs, la longueur moyenne des phrases et l’empreinte de la source.</li>\n<li>Utilisez l’icône d’enregistrement pour exporter le rapport JSON.</li>\n</ol>\n<p>Consultez ensuite <a href=\"#/fr/analysis\">les analyses et les rapports</a>, <a href=\"#/fr/models\">l’installation des modèles</a> ou <a href=\"#/fr/mcp\">la connexion à un client MCP</a>.</p>\n",
-      "text": "CyTextLab analyse les textes localement pour examiner des documents, comparer des passages et repérer des caractères Unicode. Sur Windows, le menu Langue permet de choisir l’anglais ou le français. Analyser un document # Lancez bin/CyTextLab.exe depuis le paquet installé. Utilisez l’icône de dossier pour ouvrir un fichier TXT ou Markdown, ou collez du texte dans Texte source . Cliquez sur Analyser , puis ouvrez Synthèse pour consulter les effectifs, la longueur moyenne des phrases et l’empreinte de la source. Utilisez l’icône d’enregistrement pour exporter le rapport JSON. Consultez ensuite les analyses et les rapports , l’installation des modèles ou la connexion à un client MCP .",
+      "html": "<p>CyTextLab est un atelier local d’examen de textes : caractères cachés, traces de conversion, ruptures de style, passages communs, attribution d’auteur et chiffrements classiques. Chaque observation renvoie à sa position exacte dans le document. L’application Windows propose l’anglais et le français dans <strong>Affichage → Langue</strong>.</p>\n<h2 id=\"getting-started\">Examiner un document<a class=\"heading-anchor\" href=\"#/fr/overview/getting-started\" aria-label=\"Lien vers Examiner un document\">#</a></h2><ol>\n<li>Lancez <code>bin/CyTextLab.exe</code> depuis le paquet installé.</li>\n<li>Ouvrez un fichier avec <strong>Ctrl+O</strong>, déposez-le sur la fenêtre ou collez un texte avec <strong>Ctrl+Maj+V</strong>. CyTextLab lit les fichiers texte, Markdown, PDF, Word (DOCX), OpenDocument (ODT), e-mail (EML) et HTML.</li>\n<li>L’analyse démarre aussitôt. <strong>Synthèse</strong> affiche les chiffres clés, les alertes et la provenance du fichier : SHA-256, encodage, auteur, dates ou relais de messagerie quand le fichier les contient.</li>\n<li>Choisissez une vue dans la colonne de gauche. Sélectionnez une ligne pour la surligner dans la <strong>visionneuse</strong> à droite. Cliquez sur un caractère pour inspecter son point de code et ses octets, et appuyez sur <strong>Ctrl+F</strong> pour rechercher.</li>\n</ol>\n<h2 id=\"saving\">Conserver et partager votre travail<a class=\"heading-anchor\" href=\"#/fr/overview/saving\" aria-label=\"Lien vers Conserver et partager votre travail\">#</a></h2><ul>\n<li><strong>Ctrl+S</strong> enregistre le rapport JSON, avec toutes les valeurs et leurs positions en octets.</li>\n<li><strong>Ctrl+P</strong> exporte le rapport d’expertise en page HTML, imprimable en PDF.</li>\n<li>Le dossier conserve les documents d’une enquête et vos annotations. Voir <a href=\"#/fr/investigation\">enquêtes</a>.</li>\n</ul>\n<p>Poursuivez avec <a href=\"#/fr/analysis\">les vues d’analyse</a>, <a href=\"#/fr/investigation\">les enquêtes</a>, <a href=\"#/fr/models\">l’installation des modèles</a> ou <a href=\"#/fr/mcp\">les clients MCP</a>.</p>\n",
+      "text": "CyTextLab est un atelier local d’examen de textes : caractères cachés, traces de conversion, ruptures de style, passages communs, attribution d’auteur et chiffrements classiques. Chaque observation renvoie à sa position exacte dans le document. L’application Windows propose l’anglais et le français dans Affichage → Langue . Examiner un document # Lancez bin/CyTextLab.exe depuis le paquet installé. Ouvrez un fichier avec Ctrl+O , déposez-le sur la fenêtre ou collez un texte avec Ctrl+Maj+V . CyTextLab lit les fichiers texte, Markdown, PDF, Word (DOCX), OpenDocument (ODT), e-mail (EML) et HTML. L’analyse démarre aussitôt. Synthèse affiche les chiffres clés, les alertes et la provenance du fichier : SHA-256, encodage, auteur, dates ou relais de messagerie quand le fichier les contient. Choisissez une vue dans la colonne de gauche. Sélectionnez une ligne pour la surligner dans la visionneuse à droite. Cliquez sur un caractère pour inspecter son point de code et ses octets, et appuyez sur Ctrl+F pour rechercher. Conserver et partager votre travail # Ctrl+S enregistre le rapport JSON, avec toutes les valeurs et leurs positions en octets. Ctrl+P exporte le rapport d’expertise en page HTML, imprimable en PDF. Le dossier conserve les documents d’une enquête et vos annotations. Voir enquêtes . Poursuivez avec les vues d’analyse , les enquêtes , l’installation des modèles ou les clients MCP .",
       "headings": [
         {
           "id": "getting-started",
-          "text": "Analyser un document",
+          "text": "Examiner un document",
+          "level": 2
+        },
+        {
+          "id": "saving",
+          "text": "Conserver et partager votre travail",
           "level": 2
         }
       ],
@@ -345,12 +458,14 @@
       "code": "",
       "assets": [],
       "links": [
+        "#/fr/investigation",
         "#/fr/analysis",
+        "#/fr/investigation",
         "#/fr/models",
         "#/fr/mcp"
       ],
       "kind": "guide",
-      "revision": "bbe3424b8bbf"
+      "revision": "bb4af493d34b"
     }
   ]
 }

@@ -20,9 +20,11 @@ CyTextLab examine des textes, compare des documents et exporte des résultats st
 
 ## Ce que permet CyTextLab
 
-- Ouvrir des fichiers TXT ou Markdown, examiner les fréquences, les blocs et les observations Unicode, puis exporter un rapport JSON avec l’empreinte SHA-256 de la source.
-- Comparer le style et repérer les passages communs via les API C++ et MCP.
-- Exécuter les outils de lisibilité du français et les détecteurs facultatifs ALMAnaCH et DetectRL-X. Les modèles s’installent dans `data/models/`. Le cache de téléchargement local ou partagé se choisit dans **Options → Stockage de l’installation**.
+- Ouvrir des fichiers texte, Markdown, PDF, Word (DOCX), OpenDocument, e-mail (EML) et HTML. Les propriétés du fichier, comme l’auteur, les dates ou les relais de messagerie, sont conservées en métadonnées.
+- Repérer les caractères cachés, les messages dissimulés dans des caractères invisibles, les traces d’encodage, les habitudes typographiques mélangées et les données encodées. Chaque observation renvoie à sa position dans la visionneuse.
+- Explorer les fréquences, les concordances et la structure ; mesurer les ruptures de style ; comparer deux documents ; attribuer un texte à des auteurs candidats avec le Delta de Burrows ; casser des chiffrements de César et de Vigenère.
+- Conserver une enquête dans un dossier avec les empreintes des documents et des annotations, puis exporter un rapport d’expertise HTML imprimable ou un rapport JSON.
+- Exécuter les outils de lisibilité du français et les détecteurs facultatifs ALMAnaCH et DetectRL-X. Les modèles s’installent dans `data/models/`. Le cache de téléchargement local ou partagé se choisit dans **Modèles → Stockage de l’installation**.
 - Essayer les [documents de démonstration](documents-test/README.md), avec des textes humains et générés appariés et des exemples de chiffrement classique.
 
 ---
@@ -55,6 +57,7 @@ CyTextLab est sous licence MIT. Les composants redistribués conservent leurs no
 | --- | --- | --- |
 | [ICU4C](https://github.com/unicode-org/icu) | [Unicode License v3](https://github.com/unicode-org/icu/blob/main/icu4c/LICENSE) | Segmentation et analyse Unicode |
 | [PicoSHA2](https://github.com/okdshin/PicoSHA2) | [MIT](third_party/picosha2/LICENSE) | SHA-256 |
+| [miniz](https://github.com/richgel999/miniz) inflate | [MIT](third_party/miniz/LICENSE) | Décompression DOCX, ODT et PDF |
 | [CyUI](https://github.com/MrMybal/CyUI), [Dear ImGui](https://github.com/ocornut/imgui) | MIT | Application et panneau intégrable |
 | [CyToolsCore](https://github.com/MrMybal/CyToolsCore), [CyMCPSDK](https://github.com/MrMybal/CyMCPSDK), nlohmann/json | [MIT](LICENCES/) | Compagnon, transport MCP et passerelle JSON |
 | [CPython](https://github.com/python/cpython) | [PSF et notices incluses](https://github.com/python/cpython/blob/v3.13.9/LICENSE) | Runtime privé du compagnon |

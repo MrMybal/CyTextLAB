@@ -24,6 +24,7 @@ if(NOT TARGET CyUI::Core)
 endif()
 
 add_library(cytextlab_ui STATIC workspace.cpp widgets.cpp pages_analysis.cpp pages_forensics.cpp pages_tools.cpp
+    pages_case.cpp pages_hidden.cpp pages_crypto.cpp report_html.cpp
     translations.cpp)
 add_library(CyTextLab::UI ALIAS cytextlab_ui)
 target_include_directories(cytextlab_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")

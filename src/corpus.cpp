@@ -147,6 +147,176 @@ std::vector<Span> diff_pieces(const Document& document, DiffUnit unit) {
     return result;
 }
 
+struct DiffOp {
+    DiffKind kind;
+    std::size_t i, ni, j, nj; // half-open piece ranges in the left and right sequences
+};
+
+// Myers' O((N+M)·D) difference algorithm, linear-space variant: the middle snake found by a forward and a
+// backward search splits the problem in two (as in Myers 1986, section 4b). Every diagonal visited and every
+// element compared costs one unit of work; the search gives up once the budget is spent.
+class MyersDiff {
+public:
+    MyersDiff(const std::vector<std::uint32_t>& a, const std::vector<std::uint32_t>& b, std::size_t budget)
+        : a_(a), b_(b), budget_(budget) {}
+
+    // Appends the edit script to ops; false when the budget ran out.
+    bool run(std::vector<DiffOp>& ops) {
+        ops_ = &ops;
+        return compare(0, static_cast<std::ptrdiff_t>(a_.size()), 0, static_cast<std::ptrdiff_t>(b_.size()));
+    }
+
+private:
+    enum class Outcome { split, disjoint, over_budget };
+    struct Split {
+        Outcome outcome;
+        std::ptrdiff_t x{}, y{};
+    };
+
+    bool spend(std::size_t units) {
+        if (units > budget_ - std::min(budget_, work_)) {
+            work_ = budget_ + 1;
+            return false;
+        }
+        work_ += units;
+        return true;
+    }
+
+    void push(DiffKind kind, std::ptrdiff_t i, std::ptrdiff_t ni, std::ptrdiff_t j, std::ptrdiff_t nj) {
+        if (i != ni || j != nj) {
+            ops_->push_back({kind, static_cast<std::size_t>(i), static_cast<std::size_t>(ni),
+                             static_cast<std::size_t>(j), static_cast<std::size_t>(nj)});
+        }
+    }
+
+    bool compare(std::ptrdiff_t a0, std::ptrdiff_t a1, std::ptrdiff_t b0, std::ptrdiff_t b1) {
+        auto start_a = a0, start_b = b0;
+        while (a0 < a1 && b0 < b1 && a_[static_cast<std::size_t>(a0)] == b_[static_cast<std::size_t>(b0)]) {
+            ++a0;
+            ++b0;
+        }
+        auto end_a = a1, end_b = b1;
+        while (a1 > a0 && b1 > b0 && a_[static_cast<std::size_t>(a1 - 1)] == b_[static_cast<std::size_t>(b1 - 1)]) {
+            --a1;
+            --b1;
+        }
+        if (!spend(static_cast<std::size_t>((a0 - start_a) + (end_a - a1)) + 1)) {
+            return false;
+        }
+        push(DiffKind::equal, start_a, a0, start_b, b0);
+        if (a0 == a1 || b0 == b1) {
+            push(DiffKind::removed, a0, a1, b0, b0);
+            push(DiffKind::inserted, a1, a1, b0, b1);
+        } else {
+            const auto split = bisect(a0, a1, b0, b1);
+            if (split.outcome == Outcome::over_budget) {
+                return false;
+            }
+            if (split.outcome == Outcome::disjoint) {
+                push(DiffKind::removed, a0, a1, b0, b0);
+                push(DiffKind::inserted, a1, a1, b0, b1);
+            } else if (!compare(a0, a0 + split.x, b0, b0 + split.y) || !compare(a0 + split.x, a1, b0 + split.y, b1)) {
+                return false;
+            }
+        }
+        push(DiffKind::equal, a1, end_a, b1, end_b);
+        return true;
+    }
+
+    Split bisect(std::ptrdiff_t a0, std::ptrdiff_t a1, std::ptrdiff_t b0, std::ptrdiff_t b1) {
+        const auto n = a1 - a0;
+        const auto m = b1 - b0;
+        const auto same = [&](std::ptrdiff_t x, std::ptrdiff_t y) {
+            return a_[static_cast<std::size_t>(a0 + x)] == b_[static_cast<std::size_t>(b0 + y)];
+        };
+        // Each round of d costs at least one unit, so the search never needs more rounds than the budget left.
+        const auto remaining = static_cast<std::ptrdiff_t>(
+            std::min<std::size_t>(budget_ - std::min(budget_, work_), static_cast<std::size_t>(n + m)));
+        const auto max_d = std::min((n + m + 1) / 2, remaining + 1);
+        const auto offset = max_d;
+        const auto length = 2 * max_d + 2;
+        std::vector<std::ptrdiff_t> forward(static_cast<std::size_t>(length), -1);
+        std::vector<std::ptrdiff_t> backward(static_cast<std::size_t>(length), -1);
+        const auto at = [](std::vector<std::ptrdiff_t>& v, std::ptrdiff_t index) -> std::ptrdiff_t& {
+            return v[static_cast<std::size_t>(index)];
+        };
+        at(forward, offset + 1) = 0;
+        at(backward, offset + 1) = 0;
+        const auto delta = n - m;
+        const bool odd = delta % 2 != 0;
+        std::ptrdiff_t k1_start{}, k1_end{}, k2_start{}, k2_end{};
+        for (std::ptrdiff_t d = 0; d < max_d; ++d) {
+            if (!spend(1)) {
+                return {Outcome::over_budget};
+            }
+            for (auto k1 = -d + k1_start; k1 <= d - k1_end; k1 += 2) {
+                const auto k1_offset = offset + k1;
+                auto x1 = k1 == -d || (k1 != d && at(forward, k1_offset - 1) < at(forward, k1_offset + 1))
+                    ? at(forward, k1_offset + 1)
+                    : at(forward, k1_offset - 1) + 1;
+                auto y1 = x1 - k1;
+                const auto x_start = x1;
+                while (x1 < n && y1 < m && same(x1, y1)) {
+                    ++x1;
+                    ++y1;
+                }
+                if (!spend(static_cast<std::size_t>(x1 - x_start) + 1)) {
+                    return {Outcome::over_budget};
+                }
+                at(forward, k1_offset) = x1;
+                if (x1 > n) {
+                    k1_end += 2;
+                } else if (y1 > m) {
+                    k1_start += 2;
+                } else if (odd) {
+                    const auto k2_offset = offset + delta - k1;
+                    if (k2_offset >= 0 && k2_offset < length && at(backward, k2_offset) != -1 &&
+                        x1 >= n - at(backward, k2_offset)) {
+                        return {Outcome::split, x1, y1};
+                    }
+                }
+            }
+            for (auto k2 = -d + k2_start; k2 <= d - k2_end; k2 += 2) {
+                const auto k2_offset = offset + k2;
+                auto x2 = k2 == -d || (k2 != d && at(backward, k2_offset - 1) < at(backward, k2_offset + 1))
+                    ? at(backward, k2_offset + 1)
+                    : at(backward, k2_offset - 1) + 1;
+                auto y2 = x2 - k2;
+                const auto x_start = x2;
+                while (x2 < n && y2 < m && same(n - x2 - 1, m - y2 - 1)) {
+                    ++x2;
+                    ++y2;
+                }
+                if (!spend(static_cast<std::size_t>(x2 - x_start) + 1)) {
+                    return {Outcome::over_budget};
+                }
+                at(backward, k2_offset) = x2;
+                if (x2 > n) {
+                    k2_end += 2;
+                } else if (y2 > m) {
+                    k2_start += 2;
+                } else if (!odd) {
+                    const auto k1_offset = offset + delta - k2;
+                    if (k1_offset >= 0 && k1_offset < length && at(forward, k1_offset) != -1) {
+                        const auto x1 = at(forward, k1_offset);
+                        if (x1 >= n - x2) {
+                            return {Outcome::split, x1, x1 - (k1_offset - offset)};
+                        }
+                    }
+                }
+            }
+        }
+        // Without enough budget the search stops early; otherwise the sequences share nothing.
+        return {max_d < (n + m + 1) / 2 ? Outcome::over_budget : Outcome::disjoint};
+    }
+
+    const std::vector<std::uint32_t>& a_;
+    const std::vector<std::uint32_t>& b_;
+    std::size_t budget_;
+    std::size_t work_{};
+    std::vector<DiffOp>* ops_{};
+};
+
 std::vector<std::size_t> code_point_offsets(std::string_view text) {
     std::vector<std::size_t> offsets;
     const auto* bytes = reinterpret_cast<const uint8_t*>(text.data());
@@ -371,37 +541,48 @@ DiffResult diff(const Document& left, const Document& right, DiffUnit unit, std:
         }
     };
     emit(DiffKind::equal, 0, prefix, 0, prefix);
-    const auto rows = a_end - prefix + 1;
-    const auto columns = b_end - prefix + 1;
-    if (rows == 1 || columns == 1 || rows > max_matrix_cells / columns) {
-        result.exact = rows == 1 || columns == 1;
+    const auto fallback = [&] {
         emit(DiffKind::removed, prefix, a_end, prefix, prefix);
         emit(DiffKind::inserted, a_end, a_end, prefix, b_end);
+    };
+    if (a_end == prefix || b_end == prefix) {
+        fallback();
     } else {
-        std::vector<std::uint32_t> lcs(rows * columns);
-        const auto at = [&](std::size_t i, std::size_t j) -> std::uint32_t& {
-            return lcs[(i - prefix) * columns + (j - prefix)];
-        };
-        for (auto i = a_end; i > prefix;) {
-            --i;
-            for (auto j = b_end; j > prefix;) {
-                --j;
-                at(i, j) = same(i, j) ? 1 + at(i + 1, j + 1) : std::max(at(i + 1, j), at(i, j + 1));
+        // Pieces become integer identifiers so that the search compares numbers, not strings.
+        std::unordered_map<std::string_view, std::uint32_t> ids;
+        const auto identify = [&](const Document& document, const std::vector<Span>& pieces, std::size_t end) {
+            std::vector<std::uint32_t> result;
+            result.reserve(end - prefix);
+            for (auto i = prefix; i < end; ++i) {
+                result.push_back(ids.try_emplace(document.view(pieces[i]), static_cast<std::uint32_t>(ids.size()))
+                                     .first->second);
             }
-        }
-        auto i = prefix;
-        auto j = prefix;
-        while (i < a_end || j < b_end) {
-            if (i < a_end && j < b_end && same(i, j)) {
-                emit(DiffKind::equal, i, i + 1, j, j + 1);
-                ++i;
-                ++j;
-            } else if (i < a_end && (j == b_end || at(i + 1, j) >= at(i, j + 1))) {
-                emit(DiffKind::removed, i, i + 1, j, j);
-                ++i;
-            } else {
-                emit(DiffKind::inserted, i, i, j, j + 1);
-                ++j;
+            return result;
+        };
+        const auto left_ids = identify(left, a, a_end);
+        const auto right_ids = identify(right, b, b_end);
+        std::vector<DiffOp> ops;
+        if (!MyersDiff(left_ids, right_ids, max_matrix_cells).run(ops)) {
+            result.exact = false;
+            fallback();
+        } else {
+            // Within each run of changes, removals come before insertions.
+            for (std::size_t first = 0; first < ops.size();) {
+                if (ops[first].kind == DiffKind::equal) {
+                    emit(DiffKind::equal, prefix + ops[first].i, prefix + ops[first].ni, prefix + ops[first].j,
+                         prefix + ops[first].nj);
+                    ++first;
+                    continue;
+                }
+                auto last = first;
+                while (last < ops.size() && ops[last].kind != DiffKind::equal) {
+                    ++last;
+                }
+                const auto i = prefix + ops[first].i, j = prefix + ops[first].j;
+                const auto ni = prefix + ops[last - 1].ni, nj = prefix + ops[last - 1].nj;
+                emit(DiffKind::removed, i, ni, j, j);
+                emit(DiffKind::inserted, ni, ni, j, nj);
+                first = last;
             }
         }
     }

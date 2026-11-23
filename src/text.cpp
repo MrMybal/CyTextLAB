@@ -77,12 +77,37 @@ Span trim(std::string_view text, Span span) {
 }
 
 ExtractedText decode(std::string_view bytes) {
+    const auto utf8_or_legacy = [](std::string_view text, const char* encoding) -> ExtractedText {
+        if (text.size() > max_bytes) {
+            throw std::length_error("Input file exceeds ICU's byte-offset range");
+        }
+        const auto* units = reinterpret_cast<const uint8_t*>(text.data());
+        const auto length = static_cast<int32_t>(text.size());
+        bool valid = true;
+        for (int32_t index = 0; valid && index < length;) {
+            UChar32 point;
+            U8_NEXT(units, index, length, point);
+            valid = point >= 0;
+        }
+        if (valid) {
+            return {std::string(text), encoding, {}};
+        }
+        // Legacy Western files: every byte maps to a character, so the text stays readable.
+        const icu::UnicodeString legacy(text.data(), length, "windows-1252");
+        if (legacy.isBogus()) {
+            throw std::runtime_error("ICU: the windows-1252 converter is unavailable");
+        }
+        ExtractedText result{{}, "Windows-1252", {}};
+        legacy.toUTF8String(result.utf8);
+        result.warnings.push_back("The file is not valid UTF-8 and was decoded as Windows-1252.");
+        return result;
+    };
     if (bytes.starts_with("\xEF\xBB\xBF")) {
-        return {std::string(bytes.substr(3)), "UTF-8 BOM", {}};
+        return utf8_or_legacy(bytes.substr(3), "UTF-8 BOM");
     }
     const bool little = bytes.starts_with("\xFF\xFE");
     if (!little && !bytes.starts_with("\xFE\xFF")) {
-        return {std::string(bytes), "UTF-8", {}};
+        return utf8_or_legacy(bytes, "UTF-8");
     }
     if (bytes.size() % 2 != 0) {
         throw std::invalid_argument("Invalid UTF-16 byte count");
@@ -289,6 +314,8 @@ Document::Document(std::string original, ExtractedText extracted, SourceInfo sou
     source_.sha256 = sha256(original_);
     source_.encoding = std::move(extracted.encoding);
     source_.locations = std::move(extracted.locations);
+    source_.metadata = std::move(extracted.metadata);
+    source_.warnings = std::move(extracted.warnings);
     code_points(text_, [](UChar32, Span) {});
     const auto is_boundary = [&](std::size_t position) {
         return position == text_.size() || !U8_IS_TRAIL(static_cast<uint8_t>(text_[position]));

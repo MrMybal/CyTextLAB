@@ -45,6 +45,7 @@ std::wstring wide(std::string_view text) {
 }
 
 std::vector<std::filesystem::path> dropped_files;
+bool close_requested = false;
 
 LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     if (ImGui_ImplWin32_WndProcHandler(window, message, wparam, lparam)) {
@@ -74,6 +75,9 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             DragFinish(drop);
             return 0;
         }
+        case WM_CLOSE:
+            close_requested = true;
+            return 0;
         case WM_DESTROY:
             PostQuitMessage(0);
             return 0;
@@ -196,8 +200,15 @@ struct Gui {
     }
 };
 
-std::optional<std::filesystem::path> choose_file(HWND owner, bool save, std::string_view suggested = "CyTextLab-report.json") {
-    std::array<wchar_t, 32768> buffer{};
+constexpr const wchar_t* document_filter =
+    L"Documents (TXT, MD, PDF, DOCX, ODT, EML, HTML)\0*.txt;*.md;*.markdown;*.log;*.csv;*.pdf;*.docx;*.odt;*.eml;*.html;*.htm;*.xhtml\0"
+    L"All files\0*.*\0\0";
+constexpr const wchar_t* case_filter = L"CyTextLab case (*.cytextcase)\0*.cytextcase\0\0";
+
+// Opens the Windows file dialog. Several files can be returned when multiple is set.
+std::vector<std::filesystem::path> file_dialog(HWND owner, bool save, std::string_view suggested, const wchar_t* open_filter,
+                                               bool multiple = false) {
+    std::vector<wchar_t> buffer(65536, L'\0');
     OPENFILENAMEW dialog{};
     dialog.lStructSize = sizeof(dialog);
     dialog.hwndOwner = owner;
@@ -214,22 +225,51 @@ std::optional<std::filesystem::path> choose_file(HWND owner, bool save, std::str
         } else if (extension == L".tsv") {
             dialog.lpstrFilter = L"TSV (*.tsv)\0*.tsv\0\0";
             dialog.lpstrDefExt = L"tsv";
+        } else if (extension == L".html") {
+            dialog.lpstrFilter = L"HTML (*.html)\0*.html\0\0";
+            dialog.lpstrDefExt = L"html";
+        } else if (extension == L".cytextcase") {
+            dialog.lpstrFilter = case_filter;
+            dialog.lpstrDefExt = L"cytextcase";
         } else {
             dialog.lpstrFilter = L"JSON (*.json)\0*.json\0\0";
             dialog.lpstrDefExt = L"json";
         }
         dialog.Flags |= OFN_OVERWRITEPROMPT;
     } else {
-        dialog.lpstrFilter = L"Text / Markdown\0*.txt;*.md;*.markdown;*.log;*.csv\0All files\0*.*\0\0";
-        dialog.Flags |= OFN_FILEMUSTEXIST;
+        dialog.lpstrFilter = open_filter;
+        dialog.Flags |= OFN_FILEMUSTEXIST | (multiple ? OFN_ALLOWMULTISELECT : 0);
     }
-    if (save ? GetSaveFileNameW(&dialog) : GetOpenFileNameW(&dialog)) {
-        return std::filesystem::path(buffer.data());
+    if (!(save ? GetSaveFileNameW(&dialog) : GetOpenFileNameW(&dialog))) {
+        if (CommDlgExtendedError()) {
+            throw std::runtime_error("The Windows file dialog failed");
+        }
+        return {};
     }
-    if (CommDlgExtendedError()) {
-        throw std::runtime_error("The Windows file dialog failed");
+    // Multiple selection: the folder, then each file name, separated by NULs.
+    std::vector<std::filesystem::path> paths;
+    const std::wstring first(buffer.data());
+    const auto* cursor = buffer.data() + first.size() + 1;
+    if (!multiple || *cursor == L'\0') {
+        paths.emplace_back(first);
+        return paths;
     }
-    return std::nullopt;
+    while (*cursor != L'\0') {
+        const std::wstring name(cursor);
+        paths.push_back(std::filesystem::path(first) / name);
+        cursor += name.size() + 1;
+    }
+    return paths;
+}
+
+std::optional<std::filesystem::path> choose_file(HWND owner, bool save, std::string_view suggested = "CyTextLab-report.json") {
+    auto paths = file_dialog(owner, save, suggested, document_filter);
+    return paths.empty() ? std::nullopt : std::optional(paths.front());
+}
+
+bool is_case_file(const std::filesystem::path& path) {
+    const auto extension = path.extension().wstring();
+    return CompareStringOrdinal(extension.c_str(), -1, L".cytextcase", -1, TRUE) == CSTR_EQUAL;
 }
 
 bool write_file(const std::filesystem::path& path, std::string_view content) {
@@ -363,6 +403,7 @@ struct MenuContext {
     ui::Workspace& workspace;
     bool quit{};
     bool about{};
+    bool confirm_quit{};
 };
 
 void menu(MenuContext& context) {
@@ -380,6 +421,22 @@ void menu(MenuContext& context) {
             workspace.command(ui::WorkspaceCommand::paste_text);
         }
         ImGui::Separator();
+        if (ImGui::MenuItem(trLabel("New case").c_str())) {
+            workspace.command(ui::WorkspaceCommand::new_case);
+        }
+        if (ImGui::MenuItem(trLabel("Open a case…").c_str())) {
+            workspace.command(ui::WorkspaceCommand::open_case);
+        }
+        if (ImGui::MenuItem(trLabel("Save the case").c_str(), "Ctrl+Shift+S")) {
+            workspace.command(ui::WorkspaceCommand::save_case);
+        }
+        if (ImGui::MenuItem(trLabel("Save the case as…").c_str())) {
+            workspace.command(ui::WorkspaceCommand::save_case_as);
+        }
+        if (ImGui::MenuItem(trLabel("Add documents to the case…").c_str())) {
+            workspace.command(ui::WorkspaceCommand::add_to_case);
+        }
+        ImGui::Separator();
         if (ImGui::MenuItem(trLabel("Open document B for comparison…").c_str(), nullptr, false, analyzed)) {
             workspace.command(ui::WorkspaceCommand::open_comparison);
         }
@@ -392,6 +449,9 @@ void menu(MenuContext& context) {
         }
         if (ImGui::MenuItem(trLabel("Export word frequencies (CSV)…").c_str(), nullptr, false, analyzed)) {
             workspace.command(ui::WorkspaceCommand::export_frequencies);
+        }
+        if (ImGui::MenuItem(trLabel("Export the expert report (HTML)…").c_str(), "Ctrl+P", false, analyzed)) {
+            workspace.command(ui::WorkspaceCommand::export_report);
         }
         ImGui::Separator();
         if (ImGui::MenuItem(trLabel("Close the document").c_str())) {
@@ -411,10 +471,12 @@ void menu(MenuContext& context) {
         }
         ImGui::Separator();
         static constexpr std::array pages{
-            std::pair{ui::WorkspacePage::source, "Source text"}, std::pair{ui::WorkspacePage::overview, "Overview"},
-            std::pair{ui::WorkspacePage::frequencies, "Frequencies"}, std::pair{ui::WorkspacePage::concordance, "Concordance"},
-            std::pair{ui::WorkspacePage::structure, "Structure"}, std::pair{ui::WorkspacePage::unicode, "Hidden characters"},
-            std::pair{ui::WorkspacePage::stylometry, "Stylometry"}, std::pair{ui::WorkspacePage::comparison, "Comparison"},
+            std::pair{ui::WorkspacePage::case_file, "Case file"}, std::pair{ui::WorkspacePage::source, "Source text"},
+            std::pair{ui::WorkspacePage::overview, "Overview"}, std::pair{ui::WorkspacePage::frequencies, "Frequencies"},
+            std::pair{ui::WorkspacePage::concordance, "Concordance"}, std::pair{ui::WorkspacePage::structure, "Structure"},
+            std::pair{ui::WorkspacePage::unicode, "Hidden characters"}, std::pair{ui::WorkspacePage::stylometry, "Stylometry"},
+            std::pair{ui::WorkspacePage::attribution, "Author attribution"},
+            std::pair{ui::WorkspacePage::comparison, "Comparison"}, std::pair{ui::WorkspacePage::cryptanalysis, "Cryptanalysis"},
             std::pair{ui::WorkspacePage::ai_signals, "AI signals"}, std::pair{ui::WorkspacePage::tools, "Tools and plugins"},
         };
         int shortcut = 1;
@@ -422,7 +484,7 @@ void menu(MenuContext& context) {
             const auto keys = shortcut <= 9 ? "Ctrl+" + std::to_string(shortcut) : std::string{};
             ++shortcut;
             if (ImGui::MenuItem(trLabel(label).c_str(), keys.empty() ? nullptr : keys.c_str(), false,
-                                analyzed || page == ui::WorkspacePage::source)) {
+                                analyzed || page == ui::WorkspacePage::source || page == ui::WorkspacePage::case_file)) {
                 workspace.show_page(page);
             }
         }
@@ -504,11 +566,12 @@ struct Options {
     std::string theme;
     std::string language;
     bool run_tools{};
+    std::filesystem::path export_html;
 };
 
 std::optional<ui::WorkspacePage> page_named(std::string_view name) {
-    static constexpr std::array names{"source", "overview", "frequencies", "concordance", "structure",
-                                      "unicode", "stylometry", "comparison", "ai", "tools"};
+    static constexpr std::array names{"case", "source", "overview", "frequencies", "concordance", "structure", "unicode",
+                                      "stylometry", "attribution", "comparison", "crypto", "ai", "tools"};
     for (std::size_t index = 0; index < names.size(); ++index) {
         if (name == names[index]) {
             return static_cast<ui::WorkspacePage>(index);
@@ -549,6 +612,14 @@ int run(HINSTANCE instance, int show, const Options& options) {
         {"About CyTextLab", "À propos de CyTextLab"},
         {"Text forensics and analysis workbench", "Atelier d’analyse et d’expertise de textes"},
         {"Desktop tool", "Application"}, {"License", "Licence"}, {"Close", "Fermer"},
+        {"New case", "Nouveau dossier"}, {"Open a case…", "Ouvrir un dossier…"}, {"Save the case", "Enregistrer le dossier"},
+        {"Save the case as…", "Enregistrer le dossier sous…"},
+        {"Add documents to the case…", "Ajouter des documents au dossier…"},
+        {"Export the expert report (HTML)…", "Exporter le rapport d’expertise (HTML)…"},
+        {"Quit CyTextLab?", "Quitter CyTextLab ?"},
+        {"The case file has unsaved changes. They will be lost if you quit now.",
+         "Le dossier contient des modifications non enregistrées. Elles seront perdues si vous quittez maintenant."},
+        {"Quit without saving", "Quitter sans enregistrer"}, {"Cancel", "Annuler"},
     });
     cyui::Config theme;
     theme.themeKey = "mid-grey";
@@ -594,6 +665,8 @@ int run(HINSTANCE instance, int show, const Options& options) {
         if (app::ModelsPanel::enabled) {
             models.open();
         }
+    } else if (!options.document.empty() && is_case_file(options.document)) {
+        workspace.open_case(options.document);
     } else if (!options.document.empty()) {
         workspace.open_document(options.document, {"fr", format_of(options.document)});
     }
@@ -602,6 +675,10 @@ int run(HINSTANCE instance, int show, const Options& options) {
     }
     if (const auto page = page_named(options.page)) {
         workspace.show_page(*page);
+    }
+    if (!options.export_html.empty()) {
+        write_file(options.export_html, workspace.expert_report());
+        return 0;
     }
     if (options.run_tools) {
         workspace.command(ui::WorkspaceCommand::run_tools);
@@ -620,6 +697,11 @@ int run(HINSTANCE instance, int show, const Options& options) {
             return path && write_file(*path, content);
         },
         [&] { models.open(); },
+        [&] { return file_dialog(window.handle, false, {}, document_filter, true); },
+        [&](bool save, std::string_view suggested) -> std::optional<std::filesystem::path> {
+            auto paths = file_dialog(window.handle, save, suggested, case_filter);
+            return paths.empty() ? std::nullopt : std::optional(paths.front());
+        },
     };
     if (!smoke && !capturing) {
         ShowWindow(window.handle, show);
@@ -637,10 +719,18 @@ int run(HINSTANCE instance, int show, const Options& options) {
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
+        if (close_requested) {
+            close_requested = false;
+            context.quit = true;
+        }
         if (context.quit) {
             context.quit = false;
-            DestroyWindow(window.handle);
-            continue;
+            if (workspace.case_modified() && !smoke && !capturing) {
+                context.confirm_quit = true;
+            } else {
+                DestroyWindow(window.handle);
+                continue;
+            }
         }
         RECT bounds{};
         GetClientRect(window.handle, &bounds);
@@ -660,10 +750,17 @@ int run(HINSTANCE instance, int show, const Options& options) {
             const auto files = std::move(dropped_files);
             dropped_files.clear();
             try {
-                workspace.open_document(files.front(), {"fr", format_of(files.front())});
-                if (files.size() > 1) {
-                    workspace.open_comparison(files[1]);
-                    workspace.show_page(ui::WorkspacePage::comparison);
+                if (is_case_file(files.front())) {
+                    workspace.open_case(files.front());
+                } else if (files.size() > 2) {
+                    workspace.add_to_case(files);
+                    workspace.show_page(ui::WorkspacePage::case_file);
+                } else {
+                    workspace.open_document(files.front(), {"fr", format_of(files.front())});
+                    if (files.size() > 1) {
+                        workspace.open_comparison(files[1]);
+                        workspace.show_page(ui::WorkspacePage::comparison);
+                    }
                 }
             } catch (const std::exception& error) {
                 cyui::notify(error.what(), cyui::Tone::error, 6.0f);
@@ -698,6 +795,15 @@ int run(HINSTANCE instance, int show, const Options& options) {
                 }
             }
             about_dialog(context.about);
+            if (cyui::beginModal((cyui::tr("Quit CyTextLab?") + "###quit").c_str(), &context.confirm_quit, 440.0f)) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextUnformatted(cyui::tr("The case file has unsaved changes. They will be lost if you quit now.").c_str());
+                ImGui::PopTextWrapPos();
+                if (cyui::modalButtons("Quit without saving", "Cancel", true) == 1) {
+                    DestroyWindow(window.handle);
+                }
+                cyui::endModal();
+            }
             if (plugin_failure) {
                 cyui::callout(cyui::Tone::warning, cyui::tr("Some analysis plugins could not load.").c_str());
             }
@@ -759,6 +865,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
                 options.model_cache = args.get()[++index];
             } else if (option == L"--ca-bundle" && has_value) {
                 options.ca_bundle = args.get()[++index];
+            } else if (option == L"--export-html" && has_value) {
+                options.export_html = args.get()[++index];
             } else if (option == L"--run-tools") {
                 options.run_tools = true;
             } else if (option == L"--compare" && has_value) {
