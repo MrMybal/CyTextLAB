@@ -1,8 +1,12 @@
 #include "cytextlab/report.hpp"
 
+#include <unicode/utf8.h>
 #include <unicode/uvernum.h>
 
+#include <algorithm>
 #include <array>
+#include <climits>
+#include <cstdint>
 #include <cmath>
 #include <iomanip>
 #include <limits>
@@ -15,14 +19,24 @@ namespace {
 void quoted(std::ostream& out, std::string_view text) {
     static constexpr std::string_view hex = "0123456789abcdef";
     out << '"';
-    for (const auto byte : text) {
-        const auto ch = static_cast<unsigned char>(byte);
+    const auto* bytes = reinterpret_cast<const uint8_t*>(text.data());
+    const auto length = static_cast<int32_t>(std::min<std::size_t>(text.size(), INT32_MAX));
+    for (int32_t index = 0; index < length;) {
+        const auto start = index;
+        UChar32 point;
+        U8_NEXT(bytes, index, length, point);
+        if (point < 0) {
+            // Names and locators come from callers and extractors: keep the JSON valid UTF-8.
+            out << "\\ufffd";
+            continue;
+        }
+        const auto ch = static_cast<unsigned char>(text[static_cast<std::size_t>(start)]);
         if (ch == '"' || ch == '\\') {
-            out << '\\' << byte;
-        } else if (ch < 0x20) {
+            out << '\\' << static_cast<char>(ch);
+        } else if (point < 0x20) {
             out << "\\u00" << hex[ch >> 4] << hex[ch & 0x0f];
         } else {
-            out << byte;
+            out.write(text.data() + start, index - start);
         }
     }
     out << '"';

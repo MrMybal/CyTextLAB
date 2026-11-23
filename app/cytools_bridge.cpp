@@ -57,6 +57,15 @@ json compare(const json& parameters) {
             {"shared_passages", std::move(passages)}, {"truncated", shared.truncated || shown < shared.passages.size()}};
 }
 
+// Engine output is parsed separately so that a malformed result is not reported as a bad request.
+json parse_output(const std::string& text) {
+    try {
+        return json::parse(text);
+    } catch (const json::exception& error) {
+        throw std::runtime_error(std::string("The analysis produced invalid JSON: ") + error.what());
+    }
+}
+
 struct Engine {
     std::filesystem::path model_cache;
     ToolRegistry tools;
@@ -139,7 +148,7 @@ struct Engine {
 
     json invoke(std::string_view operation, const json& parameters) const {
         if (operation == "cytextlab_analyze") {
-            return json::parse(report_json(read_text(parameters, "text")));
+            return parse_output(report_json(read_text(parameters, "text")));
         }
         if (operation == "cytextlab_compare") {
             return compare(parameters);
@@ -154,8 +163,12 @@ struct Engine {
         }
         if (operation == "cytextlab_run_tool") {
             const auto& id = parameters.at("tool").get_ref<const std::string&>();
+            const auto catalogue = tools.tools();
+            if (std::ranges::none_of(catalogue, [&](const ToolInfo& tool) { return tool.id == id; })) {
+                throw std::invalid_argument("Unknown CyTextLab tool: " + id);
+            }
             const auto options = parameters.value("options", json::object()).dump();
-            return {{"tool", id}, {"result", json::parse(tools.run(id, read_text(parameters, "text"), options))}};
+            return {{"tool", id}, {"result", parse_output(tools.run(id, read_text(parameters, "text"), options))}};
         }
         if (operation == "local_models") {
             return local_models();
@@ -198,7 +211,12 @@ extern "C" __declspec(dllexport) void* cytextlab_open(const wchar_t* cache, cons
 extern "C" __declspec(dllexport) char* cytextlab_invoke(const void* handle, const char* operation,
                                                       const char* parameters) noexcept {
     try {
+        if (!handle || !operation || !parameters) {
+            return error_response("InvalidParameters", "Missing engine handle, operation or parameters");
+        }
         return response({{"result", static_cast<const Engine*>(handle)->invoke(operation, json::parse(parameters))}});
+    } catch (const json::exception& error) {
+        return error_response("InvalidParameters", error.what());
     } catch (const std::invalid_argument& error) {
         return error_response("InvalidParameters", error.what());
     } catch (const std::exception& error) {

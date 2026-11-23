@@ -270,6 +270,33 @@ void dll_tools(const fs::path& scratch, const fs::path& fixture) {
 }
 #endif
 
+void audit_regressions() {
+    const auto japanese = Document::from_text("食べる");
+    require(std::ranges::none_of(inspect_unicode(japanese), [](const UnicodeFinding& finding) {
+        return finding.kind == FindingKind::mixed_scripts;
+    }), "Han with kana is ordinary Japanese, not mixed scripts");
+    const auto spoofed = Document::from_text("p\xd0\xb0ypal");
+    require(std::ranges::any_of(inspect_unicode(spoofed), [](const UnicodeFinding& finding) {
+        return finding.kind == FindingKind::mixed_scripts;
+    }), "Latin with Cyrillic stays mixed scripts");
+
+    const auto fenced = Document::from_text("  ```\n  x\n  ```", {"fr", TextFormat::markdown});
+    require(!fenced.blocks().empty() && fenced.blocks().front().kind == BlockKind::code &&
+            fenced.blocks().front().span.begin == 2, "fenced code starts at its fence, like other blocks");
+
+    const auto report = report_json(Document::from_text("ok", {}, "bad\xff name"));
+    require(report.find("\xff") == std::string::npos && report.find("\\ufffd") != std::string::npos,
+            "reports replace invalid UTF-8 names");
+    const auto escaped = report_json(Document::from_text("ok", {}, "é\x01" "b"));
+    require(escaped.find("é\\u0001b") != std::string::npos, "reports keep UTF-8 and escape control characters");
+
+    const auto pair = Document::from_text("a b");
+    require_throws<std::invalid_argument>([&] {
+        (void)import_conllu(pair, "1\ta\ta\tX\t_\t_\t2\tdep\t_\tTokenRange=0:1\n"
+                                  "2\tb\tb\tX\t_\t_\t1\tdep\t_\tTokenRange=2:3\n\n");
+    }, "cyclic dependency heads are rejected");
+}
+
 } // namespace
 
 int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) {
@@ -281,6 +308,7 @@ int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) {
         annotations_and_reports();
         models(directory.path);
         native_tools();
+        audit_regressions();
 #ifdef _WIN32
         if (argc == 2) {
             dll_tools(directory.path, argv[1]);

@@ -51,13 +51,26 @@ int run_installation_command(const std::vector<std::wstring>& arguments,
     startup.hStdInput = input.read.get();
     startup.hStdOutput = output.write.get();
     startup.hStdError = output.write.get();
+    // The installer dies with this call, even when a callback throws: no orphan download keeps running.
+    const Handle job(CreateJobObjectW(nullptr, nullptr), CloseHandle);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if (!job || !SetInformationJobObject(job.get(), JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
+        throw std::system_error(GetLastError(), std::system_category(), "Cannot prepare the installer job");
+    }
     PROCESS_INFORMATION child{};
-    if (!CreateProcessW(python.c_str(), command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW,
+    if (!CreateProcessW(python.c_str(), command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED,
                         nullptr, nullptr, &startup, &child)) {
         throw std::system_error(GetLastError(), std::system_category(), "Cannot start the CyToolsCore installer");
     }
     const Handle process(child.hProcess, CloseHandle);
     const Handle thread(child.hThread, CloseHandle);
+    if (!AssignProcessToJobObject(job.get(), process.get())) {
+        const auto error = GetLastError();
+        TerminateProcess(process.get(), 1);
+        throw std::system_error(error, std::system_category(), "Cannot attach the CyToolsCore installer");
+    }
+    ResumeThread(thread.get());
     input.read.reset();
     output.write.reset();
 

@@ -67,6 +67,7 @@ private:
     bool restart_required_{};
     bool show_storage_{};
     bool open_popup_{};
+    bool visible_{};
 };
 
 } // namespace cytextlab::app

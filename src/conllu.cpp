@@ -90,6 +90,18 @@ LinguisticAnalysis import_conllu(const Document& document, std::string_view anno
                 throw std::invalid_argument("Invalid CoNLL-U dependency head");
             }
         }
+        // Every head chain must reach the root: a cycle never does within the sentence length.
+        const auto count = result.tokens.size() - sentence_start;
+        for (auto index = sentence_start; index < result.tokens.size(); ++index) {
+            auto current = result.tokens[index].head;
+            std::size_t steps = 0;
+            while (current) {
+                if (++steps > count) {
+                    throw std::invalid_argument("CoNLL-U dependency heads form a cycle");
+                }
+                current = result.tokens[*current].head;
+            }
+        }
         sentence_start = result.tokens.size();
     };
     while (!annotations.empty()) {

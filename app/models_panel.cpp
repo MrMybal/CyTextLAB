@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 
 namespace cytextlab::app {
 namespace {
@@ -75,6 +76,17 @@ void ModelsPanel::register_translations() {
         {"Installing and verifying files…", "Installation et vérification des fichiers…"},
         {"Installed and verified", "Installé et vérifié"},
         {"Not installed", "À installer"},
+        {"Detection models", "Modèles de détection"},
+        {"Model installed and verified", "Modèle installé et vérifié"},
+        {"The AI signal detectors need these models. Files are downloaded once, checked against their SHA-256 fingerprint, then used offline.",
+         "Les détecteurs de signaux IA ont besoin de ces modèles. Les fichiers sont téléchargés une seule fois, vérifiés par leur empreinte SHA-256, puis utilisés hors ligne."},
+        {"Downloading", "Téléchargement"},
+        {"Checking", "Vérification"},
+        {"Installed", "Installé"},
+        {"Incomplete", "Incomplet"},
+        {"Error", "Erreur"},
+        {"Paused", "En pause"},
+        {"Unknown", "Inconnu"},
         {"Cache files are incomplete or invalid.", "Les fichiers en cache sont incomplets ou invalides."},
         {"Could not check the cache.", "Impossible de vérifier le cache."},
         {"Download paused. The next attempt resumes from the download cache.",
@@ -208,44 +220,55 @@ void ModelsPanel::request_storage(bool save) {
 }
 
 void ModelsPanel::draw_storage() {
-    ImGui::TextWrapped("%s", cyui::tr("A shared cache can reuse downloaded files across tools. Installed models stay in the CyTextLab folder.").c_str());
+    ImGui::PushTextWrapPos(0.0f);
+    cyui::textDim("%s", cyui::tr("A shared cache can reuse downloaded files across tools. Installed models stay in the CyTextLab folder.").c_str());
+    ImGui::PopTextWrapPos();
+    cyui::space(6);
     if (storage_) {
-        ImGui::BeginDisabled(storage_request_.valid() || installation_.valid());
+        const cyui::ScopedDisabled disabled(storage_request_.valid() || installation_.valid());
         auto& preferences = *storage_;
-        const auto local = cyui::tr("Local to CyTextLab");
-        const auto shared = cyui::tr("Shared folder");
-        const auto label = cyui::trLabel("Download cache");
-        const char* modes[] = {local.c_str(), shared.c_str()};
-        int mode = preferences.shared ? 1 : 0;
-        if (ImGui::Combo(label.c_str(), &mode, modes, 2)) {
-            preferences.shared = mode == 1;
-        }
-        if (preferences.shared) {
-            ImGui::TextWrapped("%s", display_path(preferences.shared_root).c_str());
-            if (ImGui::Button(cyui::tr("Choose shared folder…").c_str())) {
-                try {
-                    if (auto selected = choose_folder_()) {
-                        preferences.shared_root = std::move(*selected);
+        if (cyui::beginProperties("##storage", 170.0f)) {
+            cyui::property(cyui::tr("Download cache").c_str());
+            static constexpr const char* modes[] = {"Local to CyTextLab", "Shared folder"};
+            int mode = preferences.shared ? 1 : 0;
+            if (cyui::segmented("##mode", modes, 2, &mode)) {
+                preferences.shared = mode == 1;
+            }
+            if (preferences.shared) {
+                cyui::property(cyui::tr("Shared folder").c_str());
+                ImGui::PushTextWrapPos(0.0f);
+                cyui::textMono("%s", preferences.shared_root.empty() ? "—" : display_path(preferences.shared_root).c_str());
+                ImGui::PopTextWrapPos();
+                if (cyui::iconTextButton(cyui::icon::folder, cyui::trLabel("Choose shared folder…").c_str())) {
+                    try {
+                        if (auto selected = choose_folder_()) {
+                            preferences.shared_root = std::move(*selected);
+                        }
+                    } catch (const std::exception& error) {
+                        storage_error_ = error.what();
                     }
-                } catch (const std::exception& error) {
-                    storage_error_ = error.what();
                 }
             }
+            cyui::property(cyui::tr("Current download cache").c_str());
+            ImGui::PushTextWrapPos(0.0f);
+            cyui::textMono("%s", display_path(preferences.cache_root).c_str());
+            ImGui::PopTextWrapPos();
+            cyui::endProperties();
         }
-        if (ImGui::Button(cyui::tr("Save storage settings").c_str())) {
+        cyui::space(4);
+        if (cyui::primaryButton(cyui::trLabel("Save storage settings").c_str())) {
             request_storage(true);
         }
-        ImGui::EndDisabled();
-        ImGui::TextUnformatted(cyui::tr("Current download cache").c_str());
-        ImGui::TextWrapped("%s", display_path(preferences.cache_root).c_str());
-    } else if (!storage_request_.valid() && ImGui::Button(cyui::tr("Reload storage settings").c_str())) {
+    } else if (!storage_request_.valid() && cyui::button(cyui::trLabel("Reload storage settings").c_str())) {
         request_storage(false);
     }
     if (storage_request_.valid()) {
-        ImGui::TextUnformatted(cyui::tr(saving_storage_ ? "Saving storage settings…" : "Loading storage settings…").c_str());
+        cyui::spinner("##storage_spinner");
+        ImGui::SameLine();
+        cyui::textDim("%s", cyui::tr(saving_storage_ ? "Saving storage settings…" : "Loading storage settings…").c_str());
     }
     if (!storage_error_.empty()) {
-        ImGui::TextWrapped("%s", storage_error_.c_str());
+        cyui::callout(cyui::Tone::error, storage_error_.c_str());
     }
 }
 
@@ -257,6 +280,9 @@ bool ModelsPanel::draw() {
         models_[installing_] = installation_.get();
         if (models_[installing_].status == Status::missing && models_[installing_].detail.empty()) {
             models_[installing_].detail = cyui::tr("Model installation failed.");
+        }
+        if (models_[installing_].status == Status::installed) {
+            cyui::notify(cyui::tr("Model installed and verified").c_str(), cyui::Tone::success);
         }
         transfer_.reset();
     }
@@ -271,97 +297,115 @@ bool ModelsPanel::draw() {
             storage_ = std::move(state);
         }
     }
-    constexpr auto popup_id = "###CyTextLabModels";
     if (open_popup_) {
-        ImGui::OpenPopup(popup_id);
+        visible_ = true;
         open_popup_ = false;
     }
-    bool visible = true;
-    const auto title = cyui::tr(show_storage_ ? "Installation storage" : "Models") + popup_id;
-    if (!ImGui::BeginPopupModal(title.c_str(), &visible, ImGuiWindowFlags_AlwaysAutoResize)) {
+    const auto title = cyui::tr(show_storage_ ? "Installation storage" : "Detection models") + "###CyTextLabModels";
+    if (!cyui::beginModal(title.c_str(), &visible_, 600.0f)) {
         return false;
     }
-    ImGui::TextUnformatted(cyui::tr("Installed models folder").c_str());
-    ImGui::TextWrapped("%s", display_path(cache_).c_str());
     if (restart_required_) {
-        ImGui::TextWrapped("%s", cyui::tr("Storage settings saved. Restart CyTextLab to apply them.").c_str());
+        cyui::callout(cyui::Tone::warning, cyui::tr("Storage settings saved. Restart CyTextLab to apply them.").c_str());
     }
     if (show_storage_) {
         draw_storage();
-        if (ImGui::Button(cyui::tr("Close").c_str())) {
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndPopup();
+        cyui::modalButtons("Close", nullptr);
+        cyui::endModal();
         return true;
     }
+    ImGui::PushTextWrapPos(0.0f);
+    cyui::textDim("%s", cyui::tr("The AI signal detectors need these models. Files are downloaded once, checked against "
+                                 "their SHA-256 fingerprint, then used offline.").c_str());
+    ImGui::PopTextWrapPos();
 #ifndef CYTEXTLAB_WITH_CURL
-    ImGui::TextWrapped("%s", cyui::tr("This build does not include HTTPS downloads.").c_str());
+    cyui::callout(cyui::Tone::warning, cyui::tr("This build does not include HTTPS downloads.").c_str());
 #endif
+    cyui::space(4);
     for (std::size_t index = 0; index < entries.size(); ++index) {
-        ImGui::PushID(static_cast<int>(index));
+        const cyui::ScopedID id(static_cast<int>(index));
         const auto& entry = entries[index];
         const auto& spec = entry.spec();
         const auto bytes = transfer_size(spec);
         const auto& url = spec.artifacts.front().url;
         const auto repository = url.substr(0, url.find("/resolve/"));
-        ImGui::SeparatorText(entry.name);
-        ImGui::Text("%s  %s", cyui::tr("License").c_str(), spec.license.c_str());
-        ImGui::SameLine();
-        ImGui::TextLinkOpenURL(cyui::tr("Source on Hugging Face").c_str(), repository.c_str());
-        ImGui::Text("%s  %.2f %s", cyui::tr("Download size").c_str(), static_cast<double>(bytes) / 1e9,
-                    cyui::tr("GB").c_str());
-        if (transfer_ && index == installing_) {
-            const auto received = std::min(bytes, transfer_->bytes.load());
-            const auto label = transfer_->publishing ? "Installing and verifying files…"
-                : transfer_->pause ? "Pausing…" : "Downloading…";
-            ImGui::TextUnformatted(cyui::tr(label).c_str());
-            ImGui::ProgressBar(static_cast<float>(static_cast<double>(received) / static_cast<double>(bytes)),
-                               ImVec2(ImGui::GetFontSize() * 22.0f, 0.0f));
-            ImGui::BeginDisabled(transfer_->pause || transfer_->publishing);
-            if (ImGui::Button(cyui::tr("Pause download").c_str())) {
-                transfer_->pause = true;
-            }
-            ImGui::EndDisabled();
-        } else if (check_.valid()) {
-            ImGui::TextUnformatted(cyui::tr("Checking cached files…").c_str());
-        } else {
-            const auto& model = models_[index];
-            if (model.status == Status::installed) {
-                ImGui::TextUnformatted(cyui::tr("Installed and verified").c_str());
-            } else if (model.status == Status::invalid) {
-                ImGui::TextWrapped("%s", cyui::tr("Cache files are incomplete or invalid.").c_str());
-            } else if (model.status == Status::error) {
-                ImGui::TextWrapped("%s", cyui::tr("Could not check the cache.").c_str());
-            } else {
-                ImGui::TextUnformatted(cyui::tr("Not installed").c_str());
-#ifdef CYTEXTLAB_WITH_CURL
-                ImGui::BeginDisabled(installation_.valid() || restart_required_ || storage_request_.valid());
-                ImGui::SameLine();
-                if (ImGui::Button(cyui::tr("Download or resume").c_str())) {
-                    download(index);
+        const auto& model = models_[index];
+        const bool downloading = transfer_ && index == installing_;
+        const auto tone = model.status == Status::installed ? cyui::Tone::success
+                        : model.status == Status::invalid || model.status == Status::error ? cyui::Tone::warning
+                        : cyui::Tone::neutral;
+        if (cyui::beginCard("##model", nullptr, 0.0f, downloading ? cyui::Tone::accent : tone)) {
+            cyui::heading(entry.name, 3);
+            ImGui::SameLine();
+            const char* status = downloading ? "Downloading"
+                               : check_.valid() ? "Checking"
+                               : model.status == Status::installed ? "Installed"
+                               : model.status == Status::invalid ? "Incomplete"
+                               : model.status == Status::error ? "Error"
+                               : model.status == Status::paused ? "Paused"
+                               : model.status == Status::unchecked ? "Unknown" : "Not installed";
+            cyui::badge(cyui::tr(status).c_str(), downloading ? cyui::Tone::accent : tone);
+            char size[64];
+            std::snprintf(size, sizeof(size), "%.2f %s", static_cast<double>(bytes) / 1e9, cyui::tr("GB").c_str());
+            cyui::textDim("%s %s  ·  %s %s", cyui::tr("License").c_str(), spec.license.c_str(),
+                          cyui::tr("Download size").c_str(), size);
+            ImGui::SameLine();
+            ImGui::TextLinkOpenURL(cyui::tr("Source on Hugging Face").c_str(), repository.c_str());
+            if (downloading) {
+                const auto received = std::min(bytes, transfer_->bytes.load());
+                const auto label = transfer_->publishing ? "Installing and verifying files…"
+                                 : transfer_->pause ? "Pausing…" : "Downloading…";
+                char overlay[96];
+                std::snprintf(overlay, sizeof(overlay), "%s  %.0f %%", cyui::tr(label).c_str(),
+                              bytes ? 100.0 * static_cast<double>(received) / static_cast<double>(bytes) : 0.0);
+                cyui::progressBar(transfer_->publishing ? -1.0f
+                                  : static_cast<float>(bytes ? static_cast<double>(received) / static_cast<double>(bytes) : 0.0),
+                                  ImVec2(-1.0f, 0.0f), overlay);
+                const cyui::ScopedDisabled disabled(transfer_->pause || transfer_->publishing);
+                if (cyui::iconTextButton(cyui::icon::pause, cyui::trLabel("Pause download").c_str(), cyui::Variant::ghost)) {
+                    transfer_->pause = true;
                 }
-                ImGui::EndDisabled();
+            } else if (!check_.valid()) {
+                if (model.status == Status::invalid) {
+                    cyui::callout(cyui::Tone::warning, cyui::tr("Cache files are incomplete or invalid.").c_str());
+                } else if (model.status == Status::error) {
+                    cyui::callout(cyui::Tone::warning, cyui::tr("Could not check the cache.").c_str());
+                }
+                if (!model.detail.empty()) {
+                    cyui::callout(cyui::Tone::error, model.detail.c_str());
+                } else if (model.status == Status::paused) {
+                    cyui::callout(cyui::Tone::info, cyui::tr("Download paused. The next attempt resumes from the download cache.").c_str());
+                }
+#ifdef CYTEXTLAB_WITH_CURL
+                if (model.status != Status::installed && model.status != Status::unchecked) {
+                    const cyui::ScopedDisabled disabled(installation_.valid() || restart_required_ || storage_request_.valid());
+                    if (cyui::iconTextButton(cyui::icon::download, cyui::trLabel("Download or resume").c_str(),
+                                             cyui::Variant::primary)) {
+                        download(index);
+                    }
+                }
 #endif
             }
-            if (!model.detail.empty()) {
-                ImGui::TextWrapped("%s", model.detail.c_str());
-            } else if (model.status == Status::paused) {
-                ImGui::TextWrapped("%s", cyui::tr("Download paused. The next attempt resumes from the download cache.").c_str());
-            }
         }
-        ImGui::PopID();
+        cyui::endCard();
+        cyui::space(4);
     }
-    ImGui::Spacing();
-    ImGui::BeginDisabled(check_.valid() || installation_.valid());
-    if (ImGui::Button(cyui::tr("Check cache").c_str())) {
-        check_cache();
+    {
+        const cyui::ScopedFont font(nullptr, 0.88f);
+        cyui::textFaint("%s", cyui::tr("Installed models folder").c_str());
+        ImGui::PushTextWrapPos(0.0f);
+        cyui::textMono("%s", display_path(cache_).c_str());
+        ImGui::PopTextWrapPos();
     }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    if (ImGui::Button(cyui::tr("Close").c_str())) {
-        ImGui::CloseCurrentPopup();
+    cyui::space(4);
+    {
+        const cyui::ScopedDisabled disabled(check_.valid() || installation_.valid());
+        if (cyui::iconTextButton(cyui::icon::refresh, cyui::trLabel("Check cache").c_str(), cyui::Variant::ghost)) {
+            check_cache();
+        }
     }
-    ImGui::EndPopup();
+    cyui::modalButtons("Close", nullptr);
+    cyui::endModal();
     return true;
 }
 

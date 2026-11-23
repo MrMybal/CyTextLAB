@@ -121,6 +121,32 @@ std::filesystem::path create_stage(const std::filesystem::path& directory) {
     throw std::runtime_error("Could not create a model staging directory");
 }
 
+// A stage left by a crash or a killed download can hold a partial file of several gigabytes.
+// Stages untouched for a day are no longer in use by another installation.
+void remove_stale_stages(const std::filesystem::path& directory) {
+    std::error_code error;
+    const auto now = std::filesystem::file_time_type::clock::now();
+    for (const auto& entry : std::filesystem::directory_iterator(directory, error)) {
+        const auto name = entry.path().filename().string();
+        std::error_code status_error;
+        if (!name.starts_with(".cytextlab-") || !entry.is_directory(status_error) || entry.is_symlink(status_error)) {
+            continue;
+        }
+        // A download in progress keeps writing its file: use the newest time in the stage.
+        auto modified = std::filesystem::last_write_time(entry.path(), status_error);
+        for (const auto& file : std::filesystem::directory_iterator(entry.path(), status_error)) {
+            std::error_code file_error;
+            const auto time = file.last_write_time(file_error);
+            if (!file_error && time > modified) {
+                modified = time;
+            }
+        }
+        if (!status_error && now - modified > std::chrono::hours(24)) {
+            std::filesystem::remove_all(entry.path(), status_error);
+        }
+    }
+}
+
 struct Staging {
     std::filesystem::path path;
     const std::vector<ModelArtifact>& artifacts;
@@ -229,6 +255,7 @@ std::filesystem::path ModelStore::install(const ModelSpec& model, const Artifact
         throw std::runtime_error("Model version directory already exists with different or invalid contents");
     }
 
+    remove_stale_stages(parent);
     Staging staging{create_stage(parent), model.artifacts};
     for (const auto& artifact : model.artifacts) {
         fetch(artifact, staging.path / artifact.filename);

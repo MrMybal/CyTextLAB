@@ -160,7 +160,7 @@ std::vector<Block> parse_blocks(std::string_view text, TextFormat format) {
             }
         } else if (markdown && (first == '`' || first == '~') && run >= 3) {
             finish_paragraph();
-            code = Span{start, end};
+            code = Span{content.begin, end};
             fence = first;
             fence_length = run;
         } else if (line_kind != BlockKind::paragraph) {
@@ -353,6 +353,17 @@ std::string unicode_version() {
     return text;
 }
 
+std::string unicode_name(char32_t code_point) {
+    UErrorCode status = U_ZERO_ERROR;
+    char name[128];
+    const auto length = u_charName(static_cast<UChar32>(code_point), U_EXTENDED_CHAR_NAME, name,
+                                   static_cast<int32_t>(sizeof(name)), &status);
+    if (U_FAILURE(status) || length <= 0) {
+        return {};
+    }
+    return {name, static_cast<std::size_t>(std::min<int32_t>(length, static_cast<int32_t>(sizeof(name) - 1)))};
+}
+
 TextStatistics statistics(const Document& document, std::size_t mattr_window) {
     TextStatistics result;
     result.bytes = document.text().size();
@@ -442,7 +453,12 @@ std::vector<UnicodeFinding> inspect_unicode(const Document& document) {
             check(script_status);
             ascii = ascii && point < 128;
             if (current != USCRIPT_COMMON && current != USCRIPT_INHERITED) {
-                mixed = mixed || (script != USCRIPT_COMMON && script != current);
+                // Han is written together with kana in Japanese and with Hangul in Korean.
+                const auto east_asian = [](UScriptCode value) {
+                    return value == USCRIPT_HAN || value == USCRIPT_HIRAGANA || value == USCRIPT_KATAKANA ||
+                           value == USCRIPT_HANGUL || value == USCRIPT_BOPOMOFO;
+                };
+                mixed = mixed || (script != USCRIPT_COMMON && script != current && !(east_asian(script) && east_asian(current)));
                 script = current;
             }
         });
@@ -512,7 +528,9 @@ std::vector<Span> topic_segments(const Document& document, std::size_t context_b
     std::size_t begin{};
     for (std::size_t index = 1; index < blocks.size(); ++index) {
         const auto next = index + 1 < scores.size() ? scores[index + 1] : 0.0;
-        if (scores[index] >= minimum_change && scores[index] > scores[index - 1] && scores[index] >= next) {
+        // A plateau of equal scores still marks a boundary at each of its blocks.
+        if (scores[index] > 0 && scores[index] >= minimum_change && scores[index] >= scores[index - 1] &&
+            scores[index] >= next) {
             const auto end = blocks[index].span.begin;
             result.push_back({begin, end});
             begin = end;

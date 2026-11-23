@@ -10,8 +10,14 @@
 namespace cytextlab::app {
 
 std::filesystem::path executable_directory() {
+    // The module containing this code: CyTextLab.exe, CyTextLabMCP.exe or CyTextLabEngine.dll loaded by Python.
+    HMODULE module{};
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(&executable_directory), &module)) {
+        module = nullptr;
+    }
     std::wstring buffer(32768, L'\0');
-    const auto len = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+    const auto len = GetModuleFileNameW(module, buffer.data(), static_cast<DWORD>(buffer.size()));
     if (!len || len >= buffer.size()) {
         throw std::runtime_error("Could not locate the CyTextLab executable");
     }

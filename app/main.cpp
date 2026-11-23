@@ -16,8 +16,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
+#include <optional>
 #include <fstream>
 #include <stdexcept>
+#include <vector>
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
 
@@ -30,6 +33,18 @@ std::string utf8(const std::filesystem::path& path) {
     const auto value = path.u8string();
     return {value.begin(), value.end()};
 }
+
+std::wstring wide(std::string_view text) {
+    if (text.empty()) {
+        return {};
+    }
+    const auto size = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+    std::wstring result(static_cast<std::size_t>(std::max(0, size)), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), size);
+    return result;
+}
+
+std::vector<std::filesystem::path> dropped_files;
 
 LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     if (ImGui_ImplWin32_WndProcHandler(window, message, wparam, lparam)) {
@@ -46,6 +61,17 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
             auto& info = *reinterpret_cast<MINMAXINFO*>(lparam);
             const float scale = ImGui_ImplWin32_GetDpiScaleForHwnd(window);
             info.ptMinTrackSize = {static_cast<LONG>(780 * scale), static_cast<LONG>(490 * scale)};
+            return 0;
+        }
+        case WM_DROPFILES: {
+            const auto drop = reinterpret_cast<HDROP>(wparam);
+            const auto count = DragQueryFileW(drop, 0xffffffff, nullptr, 0);
+            for (UINT index = 0; index < count; ++index) {
+                std::wstring name(DragQueryFileW(drop, index, nullptr, 0) + 1, L'\0');
+                name.resize(DragQueryFileW(drop, index, name.data(), static_cast<UINT>(name.size())));
+                dropped_files.emplace_back(name);
+            }
+            DragFinish(drop);
             return 0;
         }
         case WM_DESTROY:
@@ -79,6 +105,7 @@ struct Window {
             UnregisterClassW(name, instance);
             throw std::runtime_error("Could not create the workspace window");
         }
+        DragAcceptFiles(handle, TRUE);
     }
     ~Window() {
         if (IsWindow(handle)) {
@@ -169,7 +196,7 @@ struct Gui {
     }
 };
 
-std::optional<std::filesystem::path> choose_file(HWND owner, bool save) {
+std::optional<std::filesystem::path> choose_file(HWND owner, bool save, std::string_view suggested = "CyTextLab-report.json") {
     std::array<wchar_t, 32768> buffer{};
     OPENFILENAMEW dialog{};
     dialog.lStructSize = sizeof(dialog);
@@ -178,13 +205,22 @@ std::optional<std::filesystem::path> choose_file(HWND owner, bool save) {
     dialog.nMaxFile = static_cast<DWORD>(buffer.size());
     dialog.Flags = OFN_EXPLORER | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST;
     if (save) {
-        constexpr auto name = std::wstring_view(L"CyTextLab-report.json");
-        name.copy(buffer.data(), name.size());
-        dialog.lpstrFilter = L"JSON (*.json)\0*.json\0\0";
-        dialog.lpstrDefExt = L"json";
+        const auto name = wide(suggested);
+        name.copy(buffer.data(), std::min(name.size(), buffer.size() - 1));
+        const auto extension = std::filesystem::path(name).extension().wstring();
+        if (extension == L".csv") {
+            dialog.lpstrFilter = L"CSV (*.csv)\0*.csv\0\0";
+            dialog.lpstrDefExt = L"csv";
+        } else if (extension == L".tsv") {
+            dialog.lpstrFilter = L"TSV (*.tsv)\0*.tsv\0\0";
+            dialog.lpstrDefExt = L"tsv";
+        } else {
+            dialog.lpstrFilter = L"JSON (*.json)\0*.json\0\0";
+            dialog.lpstrDefExt = L"json";
+        }
         dialog.Flags |= OFN_OVERWRITEPROMPT;
     } else {
-        dialog.lpstrFilter = L"Text / Markdown\0*.txt;*.md;*.markdown\0All files\0*.*\0\0";
+        dialog.lpstrFilter = L"Text / Markdown\0*.txt;*.md;*.markdown;*.log;*.csv\0All files\0*.*\0\0";
         dialog.Flags |= OFN_FILEMUSTEXIST;
     }
     if (save ? GetSaveFileNameW(&dialog) : GetOpenFileNameW(&dialog)) {
@@ -194,6 +230,71 @@ std::optional<std::filesystem::path> choose_file(HWND owner, bool save) {
         throw std::runtime_error("The Windows file dialog failed");
     }
     return std::nullopt;
+}
+
+bool write_file(const std::filesystem::path& path, std::string_view content) {
+    std::ofstream stream(path, std::ios::binary);
+    stream.write(content.data(), static_cast<std::streamsize>(content.size()));
+    stream.close();
+    if (!stream) {
+        throw std::runtime_error("Could not write " + utf8(path.filename()));
+    }
+    return true;
+}
+
+// Writes the current back buffer as a 32-bit BMP (screenshots for documentation and checks).
+void capture(const Renderer& renderer, const std::filesystem::path& path) {
+    ComPtr<ID3D11Texture2D> buffer;
+    if (FAILED(renderer.swapchain->GetBuffer(0, IID_PPV_ARGS(buffer.GetAddressOf())))) {
+        throw std::runtime_error("Could not read the back buffer");
+    }
+    D3D11_TEXTURE2D_DESC desc{};
+    buffer->GetDesc(&desc);
+    desc.Usage = D3D11_USAGE_STAGING;
+    desc.BindFlags = 0;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    desc.MiscFlags = 0;
+    ComPtr<ID3D11Texture2D> staging;
+    if (FAILED(renderer.device->CreateTexture2D(&desc, nullptr, staging.GetAddressOf()))) {
+        throw std::runtime_error("Could not create the capture texture");
+    }
+    renderer.context->CopyResource(staging.Get(), buffer.Get());
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    if (FAILED(renderer.context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped))) {
+        throw std::runtime_error("Could not map the capture texture");
+    }
+    const auto width = desc.Width;
+    const auto height = desc.Height;
+    std::vector<std::uint8_t> pixels(static_cast<std::size_t>(width) * height * 4);
+    for (UINT y = 0; y < height; ++y) {
+        const auto* row = static_cast<const std::uint8_t*>(mapped.pData) + static_cast<std::size_t>(y) * mapped.RowPitch;
+        auto* out = pixels.data() + static_cast<std::size_t>(height - 1 - y) * width * 4;
+        for (UINT x = 0; x < width; ++x) {
+            out[x * 4 + 0] = row[x * 4 + 2];
+            out[x * 4 + 1] = row[x * 4 + 1];
+            out[x * 4 + 2] = row[x * 4 + 0];
+            out[x * 4 + 3] = 255;
+        }
+    }
+    renderer.context->Unmap(staging.Get(), 0);
+    BITMAPFILEHEADER file{};
+    BITMAPINFOHEADER info{};
+    info.biSize = sizeof(info);
+    info.biWidth = static_cast<LONG>(width);
+    info.biHeight = static_cast<LONG>(height);
+    info.biPlanes = 1;
+    info.biBitCount = 32;
+    info.biCompression = BI_RGB;
+    file.bfType = 0x4d42;
+    file.bfOffBits = sizeof(file) + sizeof(info);
+    file.bfSize = static_cast<DWORD>(file.bfOffBits + pixels.size());
+    std::ofstream stream(path, std::ios::binary);
+    stream.write(reinterpret_cast<const char*>(&file), sizeof(file));
+    stream.write(reinterpret_cast<const char*>(&info), sizeof(info));
+    stream.write(reinterpret_cast<const char*>(pixels.data()), static_cast<std::streamsize>(pixels.size()));
+    if (!stream) {
+        throw std::runtime_error("Could not write the capture");
+    }
 }
 
 std::optional<std::filesystem::path> choose_folder(HWND owner) {
@@ -225,12 +326,18 @@ std::optional<std::filesystem::path> choose_folder(HWND owner) {
     return std::filesystem::path(storage.get());
 }
 
-void set_language(const char* language, const std::filesystem::path& settings) {
-    cyui::setLocale(language);
+void save_setting(const std::filesystem::path& file, std::string_view value) {
     std::error_code error;
-    std::filesystem::create_directories(settings.parent_path(), error);
-    std::ofstream stream(settings);
-    stream << language << '\n';
+    std::filesystem::create_directories(file.parent_path(), error);
+    std::ofstream stream(file);
+    stream << value << '\n';
+}
+
+std::string read_setting(const std::filesystem::path& file) {
+    std::ifstream stream(file);
+    std::string value;
+    std::getline(stream, value);
+    return value;
 }
 
 void open_manual(const std::filesystem::path& manual) {
@@ -247,81 +354,236 @@ void open_manual(const std::filesystem::path& manual) {
     cyui::notify(cyui::tr("Could not open the manual.").c_str(), cyui::Tone::error);
 }
 
-void menu(const std::filesystem::path& settings, const std::filesystem::path& mcp_path,
-          const std::filesystem::path& manual, bool has_manual, app::ModelsPanel& models) {
-    if (ImGui::BeginMenuBar()) {
-        if (ImGui::BeginMenu(cyui::trLabel("Language").c_str())) {
-            if (ImGui::MenuItem("English", nullptr, cyui::locale() == "en")) {
-                set_language("en", settings);
+struct MenuContext {
+    std::filesystem::path settings;
+    std::filesystem::path mcp_path;
+    std::filesystem::path manual;
+    bool has_manual{};
+    app::ModelsPanel& models;
+    ui::Workspace& workspace;
+    bool quit{};
+    bool about{};
+};
+
+void menu(MenuContext& context) {
+    using cyui::trLabel;
+    auto& workspace = context.workspace;
+    if (!ImGui::BeginMenuBar()) {
+        return;
+    }
+    const bool analyzed = workspace.analyzed_document() != nullptr;
+    if (ImGui::BeginMenu(trLabel("File").c_str())) {
+        if (ImGui::MenuItem(trLabel("Open a document…").c_str(), "Ctrl+O")) {
+            workspace.command(ui::WorkspaceCommand::open_document);
+        }
+        if (ImGui::MenuItem(trLabel("Paste text as a new document").c_str(), "Ctrl+Shift+V")) {
+            workspace.command(ui::WorkspaceCommand::paste_text);
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem(trLabel("Open document B for comparison…").c_str(), nullptr, false, analyzed)) {
+            workspace.command(ui::WorkspaceCommand::open_comparison);
+        }
+        if (ImGui::MenuItem(trLabel("Paste document B for comparison").c_str(), nullptr, false, analyzed)) {
+            workspace.command(ui::WorkspaceCommand::paste_comparison);
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem(trLabel("Save the JSON report…").c_str(), "Ctrl+S", false, analyzed)) {
+            workspace.command(ui::WorkspaceCommand::save_report);
+        }
+        if (ImGui::MenuItem(trLabel("Export word frequencies (CSV)…").c_str(), nullptr, false, analyzed)) {
+            workspace.command(ui::WorkspaceCommand::export_frequencies);
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem(trLabel("Close the document").c_str())) {
+            workspace.command(ui::WorkspaceCommand::clear);
+        }
+        if (ImGui::MenuItem(trLabel("Quit").c_str(), "Alt+F4")) {
+            context.quit = true;
+        }
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(trLabel("Analysis").c_str())) {
+        if (ImGui::MenuItem(trLabel("Analyze the source text").c_str(), "F5")) {
+            workspace.command(ui::WorkspaceCommand::analyze);
+        }
+        if (ImGui::MenuItem(trLabel("Run every tool and detector").c_str(), nullptr, false, analyzed)) {
+            workspace.command(ui::WorkspaceCommand::run_tools);
+        }
+        ImGui::Separator();
+        static constexpr std::array pages{
+            std::pair{ui::WorkspacePage::source, "Source text"}, std::pair{ui::WorkspacePage::overview, "Overview"},
+            std::pair{ui::WorkspacePage::frequencies, "Frequencies"}, std::pair{ui::WorkspacePage::concordance, "Concordance"},
+            std::pair{ui::WorkspacePage::structure, "Structure"}, std::pair{ui::WorkspacePage::unicode, "Hidden characters"},
+            std::pair{ui::WorkspacePage::stylometry, "Stylometry"}, std::pair{ui::WorkspacePage::comparison, "Comparison"},
+            std::pair{ui::WorkspacePage::ai_signals, "AI signals"}, std::pair{ui::WorkspacePage::tools, "Tools and plugins"},
+        };
+        int shortcut = 1;
+        for (const auto& [page, label] : pages) {
+            const auto keys = shortcut <= 9 ? "Ctrl+" + std::to_string(shortcut) : std::string{};
+            ++shortcut;
+            if (ImGui::MenuItem(trLabel(label).c_str(), keys.empty() ? nullptr : keys.c_str(), false,
+                                analyzed || page == ui::WorkspacePage::source)) {
+                workspace.show_page(page);
             }
-            if (ImGui::MenuItem("Français", nullptr, cyui::locale() == "fr")) {
-                set_language("fr", settings);
+        }
+        ImGui::EndMenu();
+    }
+    if (app::ModelsPanel::enabled && ImGui::BeginMenu(trLabel("Models").c_str())) {
+        if (ImGui::MenuItem(trLabel("Manage detection models…").c_str())) {
+            context.models.open();
+        }
+        if (ImGui::MenuItem(trLabel("Installation storage").c_str())) {
+            context.models.open(true);
+        }
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(trLabel("View").c_str())) {
+        if (ImGui::BeginMenu(trLabel("Theme").c_str())) {
+            for (const auto& theme : cyui::builtInThemes()) {
+                if (ImGui::MenuItem(theme.name.c_str(), nullptr, cyui::currentThemeKey() == theme.key)) {
+                    cyui::setTheme(theme.key.c_str());
+                    save_setting(context.settings / "theme.txt", theme.key);
+                }
             }
             ImGui::EndMenu();
         }
-        if (ImGui::BeginMenu("MCP")) {
-            if (ImGui::MenuItem(cyui::trLabel("Copy MCP executable path").c_str())) {
-                ImGui::SetClipboardText(utf8(mcp_path).c_str());
+        if (ImGui::BeginMenu(trLabel("Language").c_str())) {
+            for (const auto& [code, name] : {std::pair{"en", "English"}, std::pair{"fr", "Français"}}) {
+                if (ImGui::MenuItem(name, nullptr, cyui::locale() == code)) {
+                    cyui::setLocale(code);
+                    save_setting(context.settings / "language.txt", code);
+                }
             }
             ImGui::EndMenu();
         }
-        if (app::ModelsPanel::enabled && ImGui::MenuItem(cyui::trLabel("Models").c_str())) {
-            models.open();
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(trLabel("Help").c_str())) {
+        if (ImGui::MenuItem(trLabel("Manual").c_str(), "F1", false, context.has_manual)) {
+            open_manual(context.manual);
         }
-        if (app::ModelsPanel::enabled && ImGui::BeginMenu(cyui::trLabel("Options").c_str())) {
-            if (ImGui::MenuItem(cyui::trLabel("Installation storage").c_str())) {
-                models.open(true);
-            }
-            ImGui::EndMenu();
+        if (ImGui::MenuItem(trLabel("Copy MCP executable path").c_str())) {
+            ImGui::SetClipboardText(utf8(context.mcp_path).c_str());
+            cyui::notify(cyui::tr("Copied to the clipboard").c_str(), cyui::Tone::success);
         }
-        if (ImGui::BeginMenu(cyui::trLabel("Help").c_str())) {
-            if (ImGui::MenuItem(cyui::trLabel("Manual").c_str(), "F1", false, has_manual)) {
-                open_manual(manual);
-            }
-            ImGui::EndMenu();
+        ImGui::Separator();
+        if (ImGui::MenuItem(trLabel("About CyTextLab").c_str())) {
+            context.about = true;
         }
-        ImGui::EndMenuBar();
+        ImGui::EndMenu();
+    }
+    ImGui::EndMenuBar();
+}
+
+void about_dialog(bool& open) {
+    if (cyui::beginModal((cyui::tr("About CyTextLab") + "###about").c_str(), &open, 440.0f)) {
+        cyui::textDim("%s", cyui::tr("Text forensics and analysis workbench").c_str());
+        cyui::space(6);
+        if (cyui::beginProperties("##about", 140.0f)) {
+            cyui::property(cyui::tr("Desktop tool").c_str());
+            ImGui::TextUnformatted("0.2.0");
+            cyui::property("Unicode");
+            ImGui::TextUnformatted(unicode_version().c_str());
+            cyui::property(cyui::tr("License").c_str());
+            ImGui::TextUnformatted("MIT");
+            cyui::endProperties();
+        }
+        cyui::modalButtons("Close", nullptr);
+        cyui::endModal();
     }
 }
 
-int run(HINSTANCE instance, int show, bool smoke, const std::filesystem::path& document,
-        const std::filesystem::path& model_cache, const std::filesystem::path& ca_bundle) {
+struct Options {
+    bool smoke{};
+    std::filesystem::path document;
+    std::filesystem::path comparison;
+    std::filesystem::path model_cache;
+    std::filesystem::path ca_bundle;
+    std::filesystem::path capture;
+    std::string page;
+    std::string theme;
+    std::string language;
+    bool run_tools{};
+};
+
+std::optional<ui::WorkspacePage> page_named(std::string_view name) {
+    static constexpr std::array names{"source", "overview", "frequencies", "concordance", "structure",
+                                      "unicode", "stylometry", "comparison", "ai", "tools"};
+    for (std::size_t index = 0; index < names.size(); ++index) {
+        if (name == names[index]) {
+            return static_cast<ui::WorkspacePage>(index);
+        }
+    }
+    return std::nullopt;
+}
+
+TextFormat format_of(const std::filesystem::path& path) {
+    const auto suffix = path.extension().wstring();
+    const auto markdown = CompareStringOrdinal(suffix.c_str(), -1, L".md", -1, TRUE) == CSTR_EQUAL ||
+                          CompareStringOrdinal(suffix.c_str(), -1, L".markdown", -1, TRUE) == CSTR_EQUAL;
+    return markdown ? TextFormat::markdown : TextFormat::plain;
+}
+
+int run(HINSTANCE instance, int show, const Options& options) {
+    const bool smoke = options.smoke;
+    const bool capturing = !options.capture.empty();
     ImGui_ImplWin32_EnableDpiAwareness();
     const Window window(instance);
     Renderer renderer(window.handle);
     Gui gui(window.handle, renderer);
     ui::register_translations();
     app::ModelsPanel::register_translations();
-    cyui::registerTranslations("fr", {{"Language", "Langue"}, {"Copy MCP executable path", "Copier le chemin du serveur MCP"},
-                                       {"Help", "Aide"}, {"Manual", "Manuel"},
-                                       {"Could not open the manual.", "Impossible d’ouvrir le manuel."},
-                                       {"Some analysis plugins could not load.", "Certains plugins d’analyse n’ont pas pu être chargés."}});
+    cyui::registerTranslations("fr", {
+        {"Language", "Langue"}, {"Copy MCP executable path", "Copier le chemin du serveur MCP"}, {"Help", "Aide"},
+        {"Manual", "Manuel"}, {"Could not open the manual.", "Impossible d’ouvrir le manuel."},
+        {"Some analysis plugins could not load.", "Certains plugins d’analyse n’ont pas pu être chargés."},
+        {"File", "Fichier"}, {"Paste text as a new document", "Coller un texte comme nouveau document"},
+        {"Open document B for comparison…", "Ouvrir le document B à comparer…"},
+        {"Paste document B for comparison", "Coller le document B à comparer"},
+        {"Save the JSON report…", "Enregistrer le rapport JSON…"},
+        {"Export word frequencies (CSV)…", "Exporter les fréquences des mots (CSV)…"},
+        {"Close the document", "Fermer le document"}, {"Quit", "Quitter"}, {"Analysis", "Analyse"},
+        {"Analyze the source text", "Analyser le texte source"},
+        {"Run every tool and detector", "Lancer tous les outils et détecteurs"},
+        {"Manage detection models…", "Gérer les modèles de détection…"}, {"View", "Affichage"}, {"Theme", "Thème"},
+        {"About CyTextLab", "À propos de CyTextLab"},
+        {"Text forensics and analysis workbench", "Atelier d’analyse et d’expertise de textes"},
+        {"Desktop tool", "Application"}, {"License", "Licence"}, {"Close", "Fermer"},
+    });
     cyui::Config theme;
     theme.themeKey = "mid-grey";
     theme.density = cyui::Density::comfortable;
     theme.dpiScale = ImGui_ImplWin32_GetDpiScaleForHwnd(window.handle);
     cyui::apply(theme);
     cyui::loadFonts();
-    const auto settings = app::application_data_directory() / "settings" / "language.txt";
+    const auto settings = app::application_data_directory() / "settings";
     if (!smoke) {
-        std::ifstream config(settings);
-        std::string language;
-        if (std::getline(config, language)) {
+        if (const auto language = read_setting(settings / "language.txt"); !language.empty()) {
             cyui::setLocale(language.c_str());
         }
+        if (const auto key = read_setting(settings / "theme.txt"); !key.empty()) {
+            cyui::setTheme(key.c_str());
+        }
+    }
+    if (!options.language.empty()) {
+        cyui::setLocale(options.language.c_str());
+    }
+    if (!options.theme.empty()) {
+        cyui::setTheme(options.theme.c_str());
     }
 
     const auto directory = app::executable_directory();
-    const auto mcp_path = directory / "CyTextLabMCP.exe";
     const auto manual = directory.parent_path() / "Documentation" / "Documentation.html";
     const auto has_manual = std::filesystem::is_regular_file(manual);
     ToolRegistry tools;
-    const auto plugins = app::register_tools(tools, directory / "plugins", model_cache);
+    const auto plugins = app::register_tools(tools, directory / "plugins", options.model_cache);
     const bool plugin_failure = std::ranges::any_of(plugins, [](const PluginLoadResult& result) {
         return result.status == PluginLoadStatus::failed;
     });
     ui::Workspace workspace(tools);
-    app::ModelsPanel models(std::filesystem::absolute(model_cache), ca_bundle, [&] { return choose_folder(window.handle); });
+    app::ModelsPanel models(std::filesystem::absolute(options.model_cache), options.ca_bundle,
+                            [&] { return choose_folder(window.handle); });
+    MenuContext context{settings, directory / "CyTextLabMCP.exe", manual, has_manual, models, workspace};
     if (smoke) {
         workspace.set_text("Le texte contient deux phrases. CyTextLab analyse la structure et les fréquences.");
         workspace.analyze();
@@ -332,34 +594,40 @@ int run(HINSTANCE instance, int show, bool smoke, const std::filesystem::path& d
         if (app::ModelsPanel::enabled) {
             models.open();
         }
-    } else if (!document.empty()) {
-        const auto suffix = document.extension().wstring();
-        const auto markdown = CompareStringOrdinal(suffix.c_str(), -1, L".md", -1, TRUE) == CSTR_EQUAL ||
-                              CompareStringOrdinal(suffix.c_str(), -1, L".markdown", -1, TRUE) == CSTR_EQUAL;
-        const auto format = markdown ? TextFormat::markdown : TextFormat::plain;
-        workspace.open_document(document, {"fr", format});
+    } else if (!options.document.empty()) {
+        workspace.open_document(options.document, {"fr", format_of(options.document)});
+    }
+    if (!options.comparison.empty()) {
+        workspace.open_comparison(options.comparison);
+    }
+    if (const auto page = page_named(options.page)) {
+        workspace.show_page(*page);
+    }
+    if (options.run_tools) {
+        workspace.command(ui::WorkspaceCommand::run_tools);
+    }
+    if (options.page == "models" && app::ModelsPanel::enabled) {
+        models.open();
     }
     const ui::WorkspaceActions actions{
         [&] { return choose_file(window.handle, false); },
         [&](std::string_view report) {
             const auto path = choose_file(window.handle, true);
-            if (!path) {
-                return false;
-            }
-            std::ofstream stream(*path, std::ios::binary);
-            stream.write(report.data(), static_cast<std::streamsize>(report.size()));
-            stream.close();
-            if (!stream) {
-                throw std::runtime_error("Could not save the JSON report");
-            }
-            return true;
+            return path && write_file(*path, report);
         },
+        [&](std::string_view content, std::string_view suggested) {
+            const auto path = choose_file(window.handle, true, suggested);
+            return path && write_file(*path, content);
+        },
+        [&] { models.open(); },
     };
-    if (!smoke) {
+    if (!smoke && !capturing) {
         ShowWindow(window.handle, show);
         UpdateWindow(window.handle);
     }
 
+    std::string shown_title;
+    int settled = 0;
     for (int frames = 0;; ++frames) {
         MSG message{};
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
@@ -368,6 +636,11 @@ int run(HINSTANCE instance, int show, bool smoke, const std::filesystem::path& d
             }
             TranslateMessage(&message);
             DispatchMessageW(&message);
+        }
+        if (context.quit) {
+            context.quit = false;
+            DestroyWindow(window.handle);
+            continue;
         }
         RECT bounds{};
         GetClientRect(window.handle, &bounds);
@@ -383,15 +656,38 @@ int run(HINSTANCE instance, int show, bool smoke, const std::filesystem::path& d
                 models.open(true);
             }
         }
+        if (!dropped_files.empty()) {
+            const auto files = std::move(dropped_files);
+            dropped_files.clear();
+            try {
+                workspace.open_document(files.front(), {"fr", format_of(files.front())});
+                if (files.size() > 1) {
+                    workspace.open_comparison(files[1]);
+                    workspace.show_page(ui::WorkspacePage::comparison);
+                }
+            } catch (const std::exception& error) {
+                cyui::notify(error.what(), cyui::Tone::error, 6.0f);
+            }
+        }
+        const auto name = workspace.document_name();
+        const auto title = name.empty() ? std::string("CyTextLab") : name + " — CyTextLab";
+        if (title != shown_title) {
+            SetWindowTextW(window.handle, wide(title).c_str());
+            shown_title = title;
+        }
         ImGui_ImplDX11_NewFrame();
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
         const auto* viewport = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(viewport->WorkPos);
         ImGui::SetNextWindowSize(viewport->WorkSize);
-        if (ImGui::Begin("##CyTextLab", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_MenuBar)) {
-            menu(settings, mcp_path, manual, has_manual, models);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+        const bool open = ImGui::Begin("##CyTextLab", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar |
+                                       ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoBringToFrontOnFocus);
+        ImGui::PopStyleVar();
+        if (open) {
+            menu(context);
             if (has_manual && ImGui::IsKeyPressed(ImGuiKey_F1, false)) {
                 open_manual(manual);
             }
@@ -401,6 +697,7 @@ int run(HINSTANCE instance, int show, bool smoke, const std::filesystem::path& d
                     throw std::runtime_error("The model manager did not render");
                 }
             }
+            about_dialog(context.about);
             if (plugin_failure) {
                 cyui::callout(cyui::Tone::warning, cyui::tr("Some analysis plugins could not load.").c_str());
             }
@@ -409,6 +706,20 @@ int run(HINSTANCE instance, int show, bool smoke, const std::filesystem::path& d
         ImGui::End();
         cyui::renderNotifications();
         ImGui::Render();
+        if (capturing) {
+            const auto clear = cyui::vec(cyui::palette().bg0);
+            const float colour[]{clear.x, clear.y, clear.z, clear.w};
+            renderer.context->OMSetRenderTargets(1, renderer.target.GetAddressOf(), nullptr);
+            renderer.context->ClearRenderTargetView(renderer.target.Get(), colour);
+            ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+            settled = workspace.busy() ? 0 : settled + 1;
+            if (settled > 8 || frames > 3000) {
+                capture(renderer, options.capture);
+                return 0;
+            }
+            Sleep(5);
+            continue;
+        }
         renderer.present(smoke);
         if (smoke && frames >= 1) {
             if (ImGui::GetDrawData()->TotalVtxCount <= 0) {
@@ -429,24 +740,44 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         if (!args) {
             throw std::runtime_error("Could not parse command-line arguments");
         }
-        auto cache = app::default_model_cache();
-        std::filesystem::path ca_bundle;
-        std::filesystem::path document;
+        Options options;
+        options.model_cache = app::default_model_cache();
+        const auto narrow = [](std::wstring_view value) {
+            std::string result;
+            for (const auto c : value) {
+                result += static_cast<char>(c < 128 ? c : '?');
+            }
+            return result;
+        };
         for (int index = 1; index < argc; ++index) {
             const std::wstring_view option = args.get()[index];
+            const bool has_value = index + 1 < argc;
             if (option == L"--smoke-test") {
+                options.smoke = true;
                 smoke = true;
-            } else if (option == L"--model-cache" && index + 1 < argc) {
-                cache = args.get()[++index];
-            } else if (option == L"--ca-bundle" && index + 1 < argc) {
-                ca_bundle = args.get()[++index];
-            } else if (!option.starts_with(L"--") && document.empty()) {
-                document = args.get()[index];
+            } else if (option == L"--model-cache" && has_value) {
+                options.model_cache = args.get()[++index];
+            } else if (option == L"--ca-bundle" && has_value) {
+                options.ca_bundle = args.get()[++index];
+            } else if (option == L"--run-tools") {
+                options.run_tools = true;
+            } else if (option == L"--compare" && has_value) {
+                options.comparison = args.get()[++index];
+            } else if (option == L"--capture" && has_value) {
+                options.capture = args.get()[++index];
+            } else if (option == L"--page" && has_value) {
+                options.page = narrow(args.get()[++index]);
+            } else if (option == L"--theme" && has_value) {
+                options.theme = narrow(args.get()[++index]);
+            } else if (option == L"--language" && has_value) {
+                options.language = narrow(args.get()[++index]);
+            } else if (!option.starts_with(L"--") && options.document.empty()) {
+                options.document = args.get()[index];
             } else {
-                throw std::invalid_argument("Usage: CyTextLab [--model-cache DIR] [--ca-bundle FILE] [FILE]");
+                throw std::invalid_argument("Usage: CyTextLab [--model-cache DIR] [--ca-bundle FILE] [--compare FILE] [FILE]");
             }
         }
-        return run(instance, show, smoke, document, cache, ca_bundle);
+        return run(instance, show, options);
     } catch (const std::exception& error) {
         OutputDebugStringA(error.what());
         if (!smoke) {

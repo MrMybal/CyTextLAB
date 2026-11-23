@@ -94,6 +94,8 @@ private:
 };
 
 [[nodiscard]] std::string unicode_version();
+// The Unicode character name, or an extended label such as "<control-0007>". Empty when unknown.
+[[nodiscard]] std::string unicode_name(char32_t code_point);
 
 struct Distribution {
     std::size_t count{};

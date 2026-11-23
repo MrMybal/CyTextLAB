@@ -23,9 +23,11 @@ if(NOT TARGET CyUI::Core)
     cytextlab_add_cyui()
 endif()
 
-add_library(cytextlab_ui STATIC workspace.cpp)
+add_library(cytextlab_ui STATIC workspace.cpp widgets.cpp pages_analysis.cpp pages_forensics.cpp pages_tools.cpp
+    translations.cpp)
 add_library(CyTextLab::UI ALIAS cytextlab_ui)
 target_include_directories(cytextlab_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(cytextlab_ui SYSTEM PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../third_party")
 target_link_libraries(cytextlab_ui PUBLIC CyTextLab::CyTextLab CyUI::Core)
 set_target_properties(cytextlab_ui PROPERTIES CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
 if(MSVC)
