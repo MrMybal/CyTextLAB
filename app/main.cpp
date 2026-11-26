@@ -1,5 +1,6 @@
 #include "models_panel.hpp"
 #include "tools.hpp"
+#include "update_client.hpp"
 #include "cytextlab/ui.hpp"
 
 #include <cyui/Core.h>
@@ -405,10 +406,34 @@ struct MenuContext {
     bool has_manual{};
     app::ModelsPanel& models;
     ui::Workspace& workspace;
+    app::UpdateClient& updates;
+    std::wstring_view relaunch_arguments;
     bool quit{};
     bool about{};
     bool confirm_quit{};
+    bool quit_after_save{};
 };
+
+void open_update_window(MenuContext& context) {
+    const char* message = "Could not open CyInstaller.";
+    switch (context.updates.installation()) {
+        case app::UpdateInstallation::portable:
+            message = "Install CyTextLab with its setup to enable managed updates.";
+            break;
+        case app::UpdateInstallation::repair_needed:
+            message = "Repair CyTextLab with its CyInstaller setup.";
+            break;
+        case app::UpdateInstallation::offline:
+            message = "Install a newer version using its offline setup.";
+            break;
+        case app::UpdateInstallation::online:
+            if (context.updates.open_window(app::UpdateWindow::update, context.relaunch_arguments)) {
+                return;
+            }
+            break;
+    }
+    cyui::notify(cyui::tr(message).c_str(), cyui::Tone::warning, 8.0f);
+}
 
 void menu(MenuContext& context) {
     using cyui::trLabel;
@@ -529,6 +554,9 @@ void menu(MenuContext& context) {
         if (ImGui::MenuItem(trLabel("Manual").c_str(), "F1", false, context.has_manual)) {
             open_manual(context.manual);
         }
+        if (ImGui::MenuItem(trLabel("Check for updates…").c_str(), nullptr, false, !context.updates.busy())) {
+            open_update_window(context);
+        }
         if (ImGui::MenuItem(trLabel("Copy MCP executable path").c_str())) {
             ImGui::SetClipboardText(utf8(context.mcp_path).c_str());
             cyui::notify(cyui::tr("Copied to the clipboard").c_str(), cyui::Tone::success);
@@ -548,7 +576,7 @@ void about_dialog(bool& open) {
         cyui::space(6);
         if (cyui::beginProperties("##about", 140.0f)) {
             cyui::property(cyui::tr("Desktop tool").c_str());
-            ImGui::TextUnformatted("0.2.0");
+            ImGui::TextUnformatted(CYTEXTLAB_DESKTOP_VERSION);
             cyui::property("Unicode");
             ImGui::TextUnformatted(unicode_version().c_str());
             cyui::property(cyui::tr("License").c_str());
@@ -572,6 +600,8 @@ struct Options {
     std::string language;
     bool run_tools{};
     std::filesystem::path export_html;
+    std::string updated_from;
+    std::wstring relaunch_arguments;
 };
 
 std::optional<ui::WorkspacePage> page_named(std::string_view name) {
@@ -595,6 +625,10 @@ TextFormat format_of(const std::filesystem::path& path) {
 int run(HINSTANCE instance, int show, const Options& options) {
     const bool smoke = options.smoke;
     const bool capturing = !options.capture.empty();
+    const bool interactive = !smoke && !capturing && options.export_html.empty();
+    const auto directory = app::executable_directory();
+    app::UpdateClient updates(directory.parent_path());
+    const bool check_startup = interactive && updates.start(app::UpdateCommand::startup);
     ImGui_ImplWin32_EnableDpiAwareness();
     const Window window(instance);
     Renderer renderer(window.handle);
@@ -615,6 +649,16 @@ int run(HINSTANCE instance, int show, const Options& options) {
         {"Run every tool and detector", "Lancer tous les outils et détecteurs"},
         {"Manage detection models…", "Gérer les modèles de détection…"}, {"View", "Affichage"}, {"Theme", "Thème"},
         {"About CyTextLab", "À propos de CyTextLab"},
+        {"Check for updates…", "Rechercher des mises à jour…"},
+        {"Could not open CyInstaller.", "Impossible d’ouvrir CyInstaller."},
+        {"Install CyTextLab with its setup to enable managed updates.",
+         "Installez CyTextLab avec son programme d’installation pour activer les mises à jour gérées."},
+        {"Repair CyTextLab with its CyInstaller setup.", "Réparez CyTextLab avec son programme d’installation CyInstaller."},
+        {"Install a newer version using its offline setup.", "Installez une version plus récente avec son installateur hors ligne."},
+        {"CyInstaller could not complete the request.", "CyInstaller n’a pas pu terminer la demande."},
+        {"An update is available.", "Une mise à jour est disponible."},
+        {"An update is ready to install.", "Une mise à jour est prête à être installée."},
+        {"CyTextLab was updated from", "CyTextLab a été mis à jour depuis la version"},
         {"Text forensics and analysis workbench", "Atelier d’analyse et d’expertise de textes"},
         {"Desktop tool", "Application"}, {"License", "Licence"}, {"Close", "Fermer"},
         {"New case", "Nouveau dossier"}, {"Open a case…", "Ouvrir un dossier…"}, {"Save the case", "Enregistrer le dossier"},
@@ -622,8 +666,10 @@ int run(HINSTANCE instance, int show, const Options& options) {
         {"Add documents to the case…", "Ajouter des documents au dossier…"},
         {"Export the expert report (HTML)…", "Exporter le rapport d’expertise (HTML)…"},
         {"Quit CyTextLab?", "Quitter CyTextLab ?"},
-        {"The case file has unsaved changes. They will be lost if you quit now.",
-         "Le dossier contient des modifications non enregistrées. Elles seront perdues si vous quittez maintenant."},
+        {"Save your work before closing CyTextLab.", "Enregistrez votre travail avant de fermer CyTextLab."},
+        {"Save and quit", "Enregistrer et quitter"},
+        {"CyTextLab is still open because the case was not saved.",
+         "CyTextLab reste ouvert car le dossier n’a pas été enregistré."},
         {"Quit without saving", "Quitter sans enregistrer"}, {"Cancel", "Annuler"},
     });
     cyui::Config theme;
@@ -632,7 +678,7 @@ int run(HINSTANCE instance, int show, const Options& options) {
     theme.dpiScale = ImGui_ImplWin32_GetDpiScaleForHwnd(window.handle);
     cyui::apply(theme);
     cyui::loadFonts();
-    const auto settings = app::application_data_directory() / "settings";
+    const auto& settings = updates.settings();
     if (!smoke) {
         if (const auto language = read_setting(settings / "language.txt"); !language.empty()) {
             cyui::setLocale(language.c_str());
@@ -648,18 +694,19 @@ int run(HINSTANCE instance, int show, const Options& options) {
         cyui::setTheme(options.theme.c_str());
     }
 
-    const auto directory = app::executable_directory();
+    const auto& model_cache = options.model_cache.empty() ? updates.models() : options.model_cache;
     const auto manual = directory.parent_path() / "Documentation" / "Documentation.html";
     const auto has_manual = std::filesystem::is_regular_file(manual);
     ToolRegistry tools;
-    const auto plugins = app::register_tools(tools, directory / "plugins", options.model_cache);
+    const auto plugins = app::register_tools(tools, directory / "plugins", model_cache);
     const bool plugin_failure = std::ranges::any_of(plugins, [](const PluginLoadResult& result) {
         return result.status == PluginLoadStatus::failed;
     });
     ui::Workspace workspace(tools);
-    app::ModelsPanel models(std::filesystem::absolute(options.model_cache), options.ca_bundle,
+    app::ModelsPanel models(std::filesystem::absolute(model_cache), options.ca_bundle,
                             [&] { return choose_folder(window.handle); });
-    MenuContext context{settings, directory / "CyTextLabMCP.exe", manual, has_manual, models, workspace};
+    MenuContext context{settings, directory / "CyTextLabMCP.exe", manual, has_manual, models, workspace,
+                        updates, options.relaunch_arguments};
     if (smoke) {
         workspace.set_text("Le texte contient deux phrases. CyTextLab analyse la structure et les fréquences.");
         workspace.analyze();
@@ -709,11 +756,19 @@ int run(HINSTANCE instance, int show, const Options& options) {
             return paths.empty() ? std::nullopt : std::optional(paths.front());
         },
     };
-    if (!smoke && !capturing) {
+    const auto show_workspace = [&] {
         ShowWindow(window.handle, show);
         UpdateWindow(window.handle);
+        if (!options.updated_from.empty()) {
+            cyui::notify((cyui::tr("CyTextLab was updated from") + " " + options.updated_from + ".").c_str(),
+                         cyui::Tone::success, 8.0f);
+        }
+    };
+    if (interactive && !check_startup) {
+        show_workspace();
     }
 
+    bool confirm_after_frame = false;
     std::string shown_title;
     int settled = 0;
     for (int frames = 0;; ++frames) {
@@ -725,13 +780,44 @@ int run(HINSTANCE instance, int show, const Options& options) {
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
+        if (const auto result = updates.poll()) {
+            using app::UpdateCommand;
+            if (result->command == UpdateCommand::startup) {
+                if (result->exit_code == 103 &&
+                    updates.open_window(app::UpdateWindow::rollback, options.relaunch_arguments)) {
+                    return 0;
+                }
+                confirm_after_frame = result->exit_code == 0;
+                show_workspace();
+            } else if (result->command == UpdateCommand::confirm && result->exit_code == 0) {
+                updates.start(UpdateCommand::check);
+            }
+            if (result->command == UpdateCommand::check &&
+                (result->exit_code == 100 || result->exit_code == 102)) {
+                const auto label = result->exit_code == 102 ? "An update is ready to install." : "An update is available.";
+                const auto message = result->version.empty() ? cyui::tr(label) : cyui::tr(label) + " " + result->version;
+                cyui::notify(message.c_str(), cyui::Tone::info, 8.0f);
+            } else if (result->exit_code != 0) {
+                auto message = context.updates.installation() == app::UpdateInstallation::repair_needed
+                    ? cyui::tr("Repair CyTextLab with its CyInstaller setup.")
+                    : cyui::tr("CyInstaller could not complete the request.");
+                if (!result->message.empty()) {
+                    message += " " + result->message;
+                }
+                cyui::notify(message.c_str(), cyui::Tone::warning, 8.0f);
+            }
+        }
         if (close_requested) {
             close_requested = false;
             context.quit = true;
         }
         if (context.quit) {
             context.quit = false;
-            if (workspace.case_modified() && !smoke && !capturing) {
+            const auto [source, comparison] = workspace.unsaved_texts();
+            if (interactive && (workspace.case_modified() || !source.empty() || !comparison.empty())) {
+                if (IsIconic(window.handle)) {
+                    ShowWindow(window.handle, SW_RESTORE);
+                }
                 context.confirm_quit = true;
             } else {
                 DestroyWindow(window.handle);
@@ -803,10 +889,32 @@ int run(HINSTANCE instance, int show, const Options& options) {
             about_dialog(context.about);
             if (cyui::beginModal((cyui::tr("Quit CyTextLab?") + "###quit").c_str(), &context.confirm_quit, 440.0f)) {
                 ImGui::PushTextWrapPos(0.0f);
-                ImGui::TextUnformatted(cyui::tr("The case file has unsaved changes. They will be lost if you quit now.").c_str());
+                ImGui::TextUnformatted(cyui::tr("Save your work before closing CyTextLab.").c_str());
                 ImGui::PopTextWrapPos();
-                if (cyui::modalButtons("Quit without saving", "Cancel", true) == 1) {
+                if (cyui::primaryButton(cyui::trLabel("Save and quit").c_str())) {
+                    const auto [source, comparison] = workspace.unsaved_texts();
+                    try {
+                        if ((source.empty() || actions.save_text(source, "CyTextLab-source.txt")) &&
+                            (comparison.empty() || actions.save_text(comparison, "CyTextLab-comparison.txt"))) {
+                            if (workspace.case_modified()) {
+                                workspace.command(ui::WorkspaceCommand::save_case);
+                            }
+                            context.quit_after_save = true;
+                            context.confirm_quit = false;
+                            ImGui::CloseCurrentPopup();
+                        }
+                    } catch (const std::exception& error) {
+                        cyui::notify(error.what(), cyui::Tone::error, 6.0f);
+                    }
+                }
+                ImGui::SameLine();
+                if (cyui::button(cyui::trLabel("Quit without saving").c_str())) {
                     DestroyWindow(window.handle);
+                }
+                ImGui::SameLine();
+                if (cyui::button(cyui::trLabel("Cancel").c_str())) {
+                    context.confirm_quit = false;
+                    ImGui::CloseCurrentPopup();
                 }
                 cyui::endModal();
             }
@@ -833,6 +941,18 @@ int run(HINSTANCE instance, int show, const Options& options) {
             continue;
         }
         renderer.present(smoke);
+        if (context.quit_after_save) {
+            context.quit_after_save = false;
+            if (!workspace.case_modified()) {
+                DestroyWindow(window.handle);
+                return 0;
+            }
+            cyui::notify(cyui::tr("CyTextLab is still open because the case was not saved.").c_str(), cyui::Tone::warning);
+        }
+        if (confirm_after_frame) {
+            confirm_after_frame = false;
+            updates.start(app::UpdateCommand::confirm);
+        }
         if (smoke && frames >= 1) {
             if (ImGui::GetDrawData()->TotalVtxCount <= 0) {
                 throw std::runtime_error("The workspace produced no UI geometry");
@@ -853,7 +973,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             throw std::runtime_error("Could not parse command-line arguments");
         }
         Options options;
-        options.model_cache = app::default_model_cache();
         const auto narrow = [](std::wstring_view value) {
             std::string result;
             for (const auto c : value) {
@@ -862,21 +981,30 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             return result;
         };
         for (int index = 1; index < argc; ++index) {
+            const int first = index;
             const std::wstring_view option = args.get()[index];
             const bool has_value = index + 1 < argc;
-            if (option == L"--smoke-test") {
+            std::optional<std::filesystem::path> relaunch_path;
+            const auto absolute_path = [&](const wchar_t* value) {
+                relaunch_path = *value ? std::filesystem::absolute(value) : std::filesystem::path{};
+                return *relaunch_path;
+            };
+            if (option == L"--cy-updated-from" && has_value) {
+                options.updated_from = narrow(args.get()[++index]);
+                continue;
+            } else if (option == L"--smoke-test") {
                 options.smoke = true;
                 smoke = true;
             } else if (option == L"--model-cache" && has_value) {
-                options.model_cache = args.get()[++index];
+                options.model_cache = absolute_path(args.get()[++index]);
             } else if (option == L"--ca-bundle" && has_value) {
-                options.ca_bundle = args.get()[++index];
+                options.ca_bundle = absolute_path(args.get()[++index]);
             } else if (option == L"--export-html" && has_value) {
                 options.export_html = args.get()[++index];
             } else if (option == L"--run-tools") {
                 options.run_tools = true;
             } else if (option == L"--compare" && has_value) {
-                options.comparison = args.get()[++index];
+                options.comparison = absolute_path(args.get()[++index]);
             } else if (option == L"--capture" && has_value) {
                 options.capture = args.get()[++index];
             } else if (option == L"--page" && has_value) {
@@ -886,9 +1014,17 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             } else if (option == L"--language" && has_value) {
                 options.language = narrow(args.get()[++index]);
             } else if (!option.starts_with(L"--") && options.document.empty()) {
-                options.document = args.get()[index];
+                options.document = absolute_path(args.get()[index]);
             } else {
                 throw std::invalid_argument("Usage: CyTextLab [--model-cache DIR] [--ca-bundle FILE] [--compare FILE] [FILE]");
+            }
+            for (int argument = first; argument <= index; ++argument) {
+                if (!options.relaunch_arguments.empty()) {
+                    options.relaunch_arguments += L' ';
+                }
+                const std::wstring_view value = relaunch_path && argument == index
+                    ? std::wstring_view(relaunch_path->native()) : std::wstring_view(args.get()[argument]);
+                options.relaunch_arguments += app::quote_argument(value);
             }
         }
         return run(instance, show, options);

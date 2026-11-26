@@ -2,6 +2,7 @@
 
 #include "cytextlab/tools.hpp"
 
+#include <array>
 #include <functional>
 #include <optional>
 
@@ -89,6 +90,8 @@ public:
     // The case file: its title (empty for an untitled case) and whether it has unsaved changes.
     [[nodiscard]] std::string case_title() const;
     [[nodiscard]] bool case_modified() const;
+    // Source and comparison text entered in the workspace, if either has no saved copy.
+    [[nodiscard]] std::array<std::string_view, 2> unsaved_texts() const noexcept;
     void open_case(const std::filesystem::path& path);
     // Adds files to the case file as documents to examine.
     void add_to_case(const std::vector<std::filesystem::path>& paths);

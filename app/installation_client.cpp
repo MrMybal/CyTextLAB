@@ -6,12 +6,14 @@
 
 #include <array>
 #include <memory>
+#include <mutex>
 #include <system_error>
 
 namespace cytextlab::app {
 namespace {
 
 using Handle = std::unique_ptr<void, decltype(&CloseHandle)>;
+std::mutex child_launch_mutex;
 
 struct Pipe {
     Handle read{nullptr, CloseHandle};
@@ -33,16 +35,17 @@ struct Pipe {
 
 } // namespace
 
-int run_installation_command(const std::vector<std::wstring>& arguments,
-                             const std::function<void(std::string_view)>& on_line, const std::atomic<bool>* pause) {
-    const auto host = executable_directory() / "cytools";
-    const auto python = (host / "runtime" / "python.exe").wstring();
-    auto command = quote_argument(python) + L" -I -B " + quote_argument((host / "tool.py").wstring());
+int run_captured_command(const std::filesystem::path& executable, const std::vector<std::wstring>& arguments,
+                         const std::function<void(std::string_view)>& on_line,
+                         std::stop_token stop, const std::atomic<bool>* close_input) {
+    auto command = quote_argument(executable.wstring());
     for (const auto& argument : arguments) {
         command += L' ';
         command += quote_argument(argument);
     }
 
+    // Only this child can inherit its ends of the pipes, even when another command starts concurrently.
+    std::unique_lock launch_lock(child_launch_mutex);
     Pipe input(false);
     Pipe output(true);
     STARTUPINFOW startup{};
@@ -59,9 +62,9 @@ int run_installation_command(const std::vector<std::wstring>& arguments,
         throw std::system_error(GetLastError(), std::system_category(), "Cannot prepare the installer job");
     }
     PROCESS_INFORMATION child{};
-    if (!CreateProcessW(python.c_str(), command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED,
+    if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED,
                         nullptr, nullptr, &startup, &child)) {
-        throw std::system_error(GetLastError(), std::system_category(), "Cannot start the CyToolsCore installer");
+        throw std::system_error(GetLastError(), std::system_category(), "Cannot start the installer");
     }
     const Handle process(child.hProcess, CloseHandle);
     const Handle thread(child.hThread, CloseHandle);
@@ -70,14 +73,20 @@ int run_installation_command(const std::vector<std::wstring>& arguments,
         TerminateProcess(process.get(), 1);
         throw std::system_error(error, std::system_category(), "Cannot attach the CyToolsCore installer");
     }
-    ResumeThread(thread.get());
+    if (ResumeThread(thread.get()) == DWORD(-1)) {
+        throw std::system_error(GetLastError(), std::system_category(), "Cannot resume the installer");
+    }
     input.read.reset();
     output.write.reset();
+    launch_lock.unlock();
+    if (!close_input) {
+        input.write.reset();
+    }
 
     std::array<char, 4096> buffer{};
     std::string pending;
-    for (;;) {
-        if (pause && pause->load()) {
+    while (!stop.stop_requested()) {
+        if (close_input && close_input->load()) {
             input.write.reset();
         }
         DWORD available{};
@@ -97,6 +106,9 @@ int run_installation_command(const std::vector<std::wstring>& arguments,
             }
         }
     }
+    if (stop.stop_requested()) {
+        return -1;
+    }
     if (!pending.empty()) {
         on_line(pending);
     }
@@ -105,6 +117,14 @@ int run_installation_command(const std::vector<std::wstring>& arguments,
         throw std::system_error(GetLastError(), std::system_category(), "Cannot read the installation result");
     }
     return static_cast<int>(result);
+}
+
+int run_installation_command(const std::vector<std::wstring>& arguments,
+                             const std::function<void(std::string_view)>& on_line, const std::atomic<bool>* pause) {
+    const auto host = executable_directory() / "cytools";
+    std::vector<std::wstring> python_arguments{L"-I", L"-B", (host / "tool.py").wstring()};
+    python_arguments.insert(python_arguments.end(), arguments.begin(), arguments.end());
+    return run_captured_command(host / "runtime" / "python.exe", python_arguments, on_line, {}, pause);
 }
 
 } // namespace cytextlab::app

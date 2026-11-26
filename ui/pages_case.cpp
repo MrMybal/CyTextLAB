@@ -141,6 +141,7 @@ void open_case_document(State& state, const CaseDocument& entry, std::optional<S
         start_open(state, entry.path);
     } else {
         state.text = entry.inline_text;
+        state.source_unsaved = false;
         state.source_name = entry.name;
         start_text_analysis(state);
     }

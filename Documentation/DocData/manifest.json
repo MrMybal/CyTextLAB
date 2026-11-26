@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "CyTextLab",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "defaultLocale": "en",
   "locales": [
     {
@@ -287,7 +287,7 @@
       "assets": [],
       "links": [],
       "kind": "guide",
-      "revision": "479accbe9896"
+      "revision": "d8ecd7c4754e"
     },
     {
       "id": "investigation",
@@ -328,7 +328,7 @@
       "assets": [],
       "links": [],
       "kind": "guide",
-      "revision": "ed0098bf576a"
+      "revision": "4d2ca78b840b"
     },
     {
       "id": "library",
@@ -439,7 +439,7 @@
         "https://huggingface.co/WUJUNCHAO/DetectRL-X-XLM-RoBERTa-Detector-All"
       ],
       "kind": "guide",
-      "revision": "4e5334d2a500"
+      "revision": "1a638c83e274"
     },
     {
       "id": "overview",
@@ -475,7 +475,7 @@
         "#/fr/mcp"
       ],
       "kind": "guide",
-      "revision": "bb4af493d34b"
+      "revision": "0d2d9f6430ec"
     }
   ]
 }

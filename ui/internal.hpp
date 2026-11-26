@@ -256,6 +256,7 @@ struct State {
 
     // Source text and its analysis.
     std::string text;
+    bool source_unsaved{};
     DocumentOptions options;
     std::string source_name;
     std::string error;
@@ -266,6 +267,7 @@ struct State {
     std::string pending_name;
     std::filesystem::path source_path;  // the analyzed file, empty for pasted text
     std::filesystem::path pending_path;
+    bool comparison_unsaved{};
 
     // Navigation.
     Page page{Page::source};

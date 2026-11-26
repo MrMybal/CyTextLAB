@@ -16,11 +16,18 @@ endif()
 add_library(cytextlab_app_tools STATIC tools.cpp)
 target_link_libraries(cytextlab_app_tools PUBLIC CyTextLab::CyTextLab)
 
-add_executable(cytextlab_app WIN32 main.cpp models_panel.cpp installation_client.cpp
+set(CYTEXTLAB_DESKTOP_VERSION "0.1.0" CACHE STRING "CyTextLab desktop release version")
+if(NOT CYTEXTLAB_DESKTOP_VERSION MATCHES "^[0-9]+[.][0-9]+[.][0-9]+$")
+    message(FATAL_ERROR "CYTEXTLAB_DESKTOP_VERSION must be a stable SemVer version")
+endif()
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/desktop-version.txt" "${CYTEXTLAB_DESKTOP_VERSION}\n")
+
+add_executable(cytextlab_app WIN32 main.cpp models_panel.cpp installation_client.cpp update_client.cpp
     "${CYTEXTLAB_APP_IMGUI_DIR}/backends/imgui_impl_win32.cpp"
     "${CYTEXTLAB_APP_IMGUI_DIR}/backends/imgui_impl_dx11.cpp")
 target_include_directories(cytextlab_app PRIVATE "${CYTEXTLAB_APP_IMGUI_DIR}/backends")
 target_include_directories(cytextlab_app SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party")
+target_compile_definitions(cytextlab_app PRIVATE CYTEXTLAB_DESKTOP_VERSION="${CYTEXTLAB_DESKTOP_VERSION}")
 target_link_libraries(cytextlab_app PRIVATE CyTextLab::UI cytextlab_app_tools d3d11 dxgi d3dcompiler comdlg32 shell32 shlwapi ole32 uuid)
 set_target_properties(cytextlab_app PROPERTIES OUTPUT_NAME CyTextLab)
 

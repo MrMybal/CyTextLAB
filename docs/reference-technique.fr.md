@@ -105,6 +105,26 @@ Les identifiants restent `cytextlab_analyze`, `cytextlab_compare`, `cytextlab_li
 
 `CyTextLabMCP.exe describe` décrit le Tool en CLI. `CyTextLabMCP.exe --data-dir CHEMIN serve --port 8766` démarre explicitement le service local sur `127.0.0.1`. Le mode stdio utilise un dossier temporaire privé sans `--data-dir` explicite. Le dossier de plugins par défaut est `bin/plugins/`. `--plugins DIR` permet de choisir un dossier de confiance.
 
+## Distribuer CyTextLab avec CyInstaller
+
+Le setup Windows x64 installe CyTextLab pour l’utilisateur courant. Il inclut l’interface, les DLL, le plugin de lisibilité, le compagnon MCP et le moteur CyInstaller. Les poids des détecteurs restent dans `data/models/`, à télécharger depuis CyTextLab. Le setup hors ligne contient le programme complet. Si le redistribuable Visual C++ x64 est absent, son installation peut demander une connexion réseau et une élévation.
+
+Préparer une release depuis un build Windows Release avec la version d’application déclarée dans `CYTEXTLAB_DESKTOP_VERSION` et une entrée correspondante dans [CHANGELOG.md](../CHANGELOG.md). Utiliser le moteur CyInstaller de confiance, avec son interface et les notices du même jeu de sources. La clé privée doit rester hors du dépôt et correspondre à la clé publique de [.cyinstaller/cyinstaller.json](../.cyinstaller/cyinstaller.json).
+
+```powershell
+python .cyinstaller/package.py `
+  --build-dir out/build-cyinstaller `
+  --engine D:/_Project/CyInstaller/build/bin/Release/cyinstall.exe `
+  --key "$env:LOCALAPPDATA/CyInstaller/Signing/CyTextLab/publisher.key" `
+  --output out/cyinstaller/0.1.0
+```
+
+Pour la version suivante, passer aussi `--previous` avec le fichier `update.json` de la version précédente. Le script prépare une installation CMake vierge et demande à CyInstaller de produire les fichiers de release signés. La bibliothèque C++ reste en version 0.1.0.
+
+Le dépôt de sources privé permet de distribuer le setup hors ligne. Pour activer les mises à jour dans **Aide → Rechercher des mises à jour…**, préparer la release avec `--distribution ORGANISATION/DÉPÔT` et publier les fichiers générés dans ce dépôt accessible sans authentification. Les utilisateurs d’un setup hors ligne passent à ce canal avec le setup d’une version plus récente. CyInstaller consulte alors le canal stable. Il propose le retour arrière si la nouvelle version échoue plusieurs fois avant de confirmer son démarrage.
+
+Une première installation nécessite un dossier vide. Pour passer d’une copie portable à une installation gérée, utiliser un autre dossier et recopier les modèles de `data/models/` ainsi que les préférences de `data/settings/`. Garder les dossiers d’enquête et leurs pièces à leur emplacement habituel. En cas d’installation endommagée, utiliser le setup de confiance de la même version ou d’une version plus récente. La désinstallation standard conserve les modèles et les préférences locaux. Avant une désinstallation avec nettoyage, sauvegarder `data/`, qui se trouve dans la racine d’installation.
+
 ### Installer les détecteurs IA
 
 Dans l’application, ouvrir **Modèles**, puis cliquer sur **Télécharger ou reprendre** pour ALMAnaCH ou DetectRL-X. Le panneau indique le dossier d’installation, la licence, la source et la taille de chaque modèle, environ 1,12 Go. Le téléchargement se fait en arrière-plan et peut être mis en pause. Le modèle devient disponible après vérification de la taille et du SHA-256 de ses fichiers.

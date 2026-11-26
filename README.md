@@ -8,7 +8,7 @@
     <td width="400" align="center" valign="middle"><strong>CyTextLab</strong></td>
     <td width="300" align="right" valign="top">
       <sub>Project license</sub><br><a href="LICENSE"><strong>MIT</strong></a><br>
-      <a href="VERSION.md">Library 0.1.0 · Desktop Tool 0.2.0</a><br>
+      <a href="VERSION.md">Library and Desktop Tool 0.1.0</a><br>
       <strong>In development</strong>
     </td>
   </tr>
@@ -46,6 +46,8 @@ The Windows x64 application needs CMake 3.24+, CyUI and a private embeddable CPy
 | C++ library | Link `CyTextLab::CyTextLab` from `find_package` or `add_subdirectory` |
 | Embeddable workspace | Enable `CYTEXTLAB_BUILD_UI` and link `CyTextLab::UI` |
 | MCP | Configure the installed `bin/CyTextLabMCP.exe` with `--stdio`. [MCP guide](Documentation/Documentation.html#/en/mcp) |
+
+CyInstaller builds the offline setup and manages Windows installations. [Package a signed release (French)](docs/reference-technique.fr.md#distribuer-cytextlab-avec-cyinstaller)
 
 ---
 

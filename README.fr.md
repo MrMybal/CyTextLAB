@@ -8,7 +8,7 @@
     <td width="400" align="center" valign="middle"><strong>CyTextLab</strong></td>
     <td width="300" align="right" valign="top">
       <sub>Licence du projet</sub><br><a href="LICENSE"><strong>MIT</strong></a><br>
-      <a href="VERSION.fr.md">Bibliothèque 0.1.0 · Application 0.2.0</a><br>
+      <a href="VERSION.fr.md">Bibliothèque et application 0.1.0</a><br>
       <strong>En développement</strong>
     </td>
   </tr>
@@ -46,6 +46,8 @@ L’application Windows x64 demande CMake 3.24 ou ultérieur, CyUI et un runtime
 | Bibliothèque C++ | Lier `CyTextLab::CyTextLab` via `find_package` ou `add_subdirectory` |
 | Panneau intégrable | Activer `CYTEXTLAB_BUILD_UI` et lier `CyTextLab::UI` |
 | MCP | Configurer l’exécutable installé `bin/CyTextLabMCP.exe` avec `--stdio`. [Guide MCP](Documentation/Documentation.html#/fr/mcp) |
+
+CyInstaller prépare le setup hors ligne et gère les mises à jour des installations Windows. [Préparer une distribution signée](docs/reference-technique.fr.md#distribuer-cytextlab-avec-cyinstaller)
 
 ---
 

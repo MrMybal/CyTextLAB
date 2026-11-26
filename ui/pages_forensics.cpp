@@ -548,6 +548,7 @@ void open_comparison_dialog(State& state) {
     std::ranges::transform(extension, extension.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     options.format = extension == ".md" || extension == ".markdown" ? TextFormat::markdown : TextFormat::plain;
     state.comparison = std::make_shared<const Comparison>(Comparison{cytextlab::open_document(*path, options)});
+    state.comparison_unsaved = false;
     state.comparison_name = state.comparison->document.source().name;
     ++state.comparison_revision;
     state.viewer_right = {};
@@ -562,6 +563,7 @@ void paste_comparison(State& state) {
         return;
     }
     state.comparison = std::make_shared<const Comparison>(Comparison{Document::from_text(clipboard, state.options)});
+    state.comparison_unsaved = true;
     state.comparison_name.clear();
     ++state.comparison_revision;
     state.viewer_right = {};

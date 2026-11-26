@@ -231,6 +231,9 @@ struct Workspace::Impl : State {
         if (from_file) {
             text = std::string(analysis->document.text());
         }
+        if (!pending_path.empty()) {
+            source_unsaved = false;
+        }
         source_name = analysis->document.source().name;
         options = analysis->document.options();
         pending_name.clear();
@@ -271,6 +274,8 @@ struct Workspace::Impl : State {
     void clear() {
         ++revision;
         text.clear();
+        source_unsaved = false;
+        comparison_unsaved = false;
         source_name.clear();
         pending_name.clear();
         analysis.reset();
@@ -301,6 +306,7 @@ struct Workspace::Impl : State {
                 if (const char* clipboard = ImGui::GetClipboardText(); clipboard && *clipboard) {
                     ++revision;
                     text = clipboard;
+                    source_unsaved = true;
                     source_name.clear();
                     stale = analysis != nullptr;
                     start_analysis();
@@ -679,6 +685,7 @@ struct Workspace::Impl : State {
         if (ImGui::InputTextMultiline("##source", text.data(), text.capacity() + 1, ImVec2(-FLT_MIN, height),
                                       ImGuiInputTextFlags_CallbackResize | ImGuiInputTextFlags_AllowTabInput,
                                       resize_editor, &text)) {
+            source_unsaved = true;
             stale = analysis != nullptr;
             if (!analysis) {
                 source_name.clear();
@@ -970,6 +977,7 @@ void Workspace::set_text(std::string text, DocumentOptions options) {
     auto& state = *impl_;
     ++state.revision;
     state.text = std::move(text);
+    state.source_unsaved = true;
     state.options = std::move(options);
     state.source_name.clear();
     state.pending_name.clear();
@@ -994,6 +1002,7 @@ void Workspace::open_document(const std::filesystem::path& path, DocumentOptions
 void Workspace::set_comparison_text(std::string text, std::string name) {
     auto& state = *impl_;
     state.comparison = std::make_shared<const Comparison>(Comparison{Document::from_text(std::move(text), state.options, name)});
+    state.comparison_unsaved = true;
     state.comparison_name = name;
     ++state.comparison_revision;
     if (state.analysis) {
@@ -1006,6 +1015,7 @@ void Workspace::open_comparison(const std::filesystem::path& path) {
     auto options = state.options;
     options.format = format_for(path);
     state.comparison = std::make_shared<const Comparison>(Comparison{cytextlab::open_document(path, options)});
+    state.comparison_unsaved = false;
     state.comparison_name = state.comparison->document.source().name;
     ++state.comparison_revision;
     if (state.analysis) {
@@ -1072,6 +1082,12 @@ void Workspace::open_case(const std::filesystem::path& path) {
 std::string Workspace::case_title() const { return impl_->case_file.title; }
 
 bool Workspace::case_modified() const { return impl_->case_file.dirty; }
+
+std::array<std::string_view, 2> Workspace::unsaved_texts() const noexcept {
+    const auto& state = *impl_;
+    return {state.source_unsaved ? std::string_view(state.text) : std::string_view{},
+            state.comparison_unsaved && state.comparison ? state.comparison->document.text() : std::string_view{}};
+}
 
 void Workspace::add_to_case(const std::vector<std::filesystem::path>& paths) {
     add_case_documents(*impl_, paths, DocumentRole::other);
