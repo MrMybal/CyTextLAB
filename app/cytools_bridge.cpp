@@ -1,4 +1,5 @@
 #include "tools.hpp"
+#include "model_hub.hpp"
 
 #include "cytextlab/cytextlab.hpp"
 
@@ -19,8 +20,7 @@ std::string utf8_path(const std::filesystem::path& path) {
     return {utf8.begin(), utf8.end()};
 }
 
-const ModelSpec& detector_spec(const json& parameters) {
-    const auto& name = parameters.at("name").get_ref<const std::string&>();
+const ModelSpec& detector_spec(std::string_view name) {
     if (name == "almanach") {
         return almanach_xlmr_model();
     }
@@ -85,65 +85,33 @@ struct Engine {
 #ifdef CYTEXTLAB_WITH_XLMR
         for (const auto* spec : {&almanach_xlmr_model(), &detectrl_x_model()}) {
             const auto root = model_cache / spec->id / spec->version;
-            auto files = json::array();
-            for (const auto& artifact : spec->artifacts) {
+            const auto complete = std::ranges::all_of(spec->artifacts, [&](const ModelArtifact& artifact) {
                 std::error_code error;
                 const auto path = root / artifact.filename;
                 if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(path, error))) {
-                    break;
+                    return false;
                 }
                 const auto size = std::filesystem::file_size(path, error);
-                if (error || (artifact.size && size != *artifact.size)) {
-                    break;
-                }
-                files.push_back({{"path", artifact.filename}, {"size", size}, {"sha256", artifact.sha256},
-                                 {"required", true}});
-            }
-            if (files.size() == spec->artifacts.size()) {
-                const auto& url = spec->artifacts.front().url;
-                const auto host_end = url.find('/', url.find("://") + 3) + 1;
-                const auto repository = url.substr(host_end, url.find("/resolve/") - host_end);
-                models.push_back({{"root", utf8_path(root)},
-                                  {"package", {{"identity", {{"name", spec->id}, {"repository", repository},
-                                                             {"revision", spec->version}}},
-                                               {"provenance", {{"source", "Hugging Face"}, {"url", url},
-                                                               {"application", "CyTextLab"}}},
-                                               {"classification", {{"format", "safetensors"}, {"modality", "text"},
-                                                                   {"architecture", "XLM-RoBERTa"}}},
-                                               {"entry", spec->artifacts.front().filename}, {"files", std::move(files)}}}});
+                return !error && (!artifact.size || size == *artifact.size);
+            });
+            if (complete) {
+                models.push_back({{"root", utf8_path(root)}, {"package", app::model_package(*spec).to_json()}});
             }
         }
 #endif
         return models;
     }
 
-    json model_installation(const json& parameters) const {
-#if defined(CYTEXTLAB_WITH_XLMR) && defined(CYTEXTLAB_WITH_CURL)
-        const auto& spec = detector_spec(parameters);
-        const auto installed = ModelStore(model_cache).locate(spec);
-        auto artifacts = json::array();
-        for (const auto& artifact : spec.artifacts) {
-            artifacts.push_back({{"filename", artifact.filename}, {"url", artifact.url}, {"sha256", artifact.sha256},
-                                 {"size", artifact.size.value()}});
-        }
-        if (!installed && std::filesystem::exists(std::filesystem::symlink_status(model_cache / spec.id / spec.version))) {
-            throw std::runtime_error("The model directory already exists with invalid or incomplete files");
-        }
-        return {{"installed", installed ? json(utf8_path(*installed)) : json(nullptr)},
-                {"revision", spec.version}, {"artifacts", std::move(artifacts)}};
+    json install_model(std::string_view name, const app::HubProgress& progress) const {
+#ifdef CYTEXTLAB_WITH_XLMR
+        cymodelhub::Client hub;
+        const auto model = app::install_detector_model(hub, detector_spec(name), model_cache, progress);
+        return utf8_path(model.entry.parent_path());
 #else
-        (void)parameters;
-        throw std::runtime_error("Model installation requires a build with XLM-R and HTTPS enabled");
+        (void)name;
+        (void)progress;
+        throw std::runtime_error("Model installation requires a build with XLM-R enabled");
 #endif
-    }
-
-    json install_model(const json& parameters) const {
-        const auto& spec = detector_spec(parameters);
-        return utf8_path(ModelStore(model_cache).install(spec, [&](const ModelArtifact& artifact, const auto& target) {
-            const auto& filename = parameters.at("artifacts").at(artifact.filename).get_ref<const std::string&>();
-            const auto source = std::filesystem::path(std::u8string(filename.begin(), filename.end()));
-            std::filesystem::copy_file(source, target);
-        }));
     }
 
     json invoke(std::string_view operation, const json& parameters) const {
@@ -172,12 +140,6 @@ struct Engine {
         }
         if (operation == "local_models") {
             return local_models();
-        }
-        if (operation == "model_installation") {
-            return model_installation(parameters);
-        }
-        if (operation == "install_model") {
-            return install_model(parameters);
         }
         throw std::invalid_argument("Unknown CyTextLab operation");
     }
@@ -219,10 +181,30 @@ extern "C" __declspec(dllexport) char* cytextlab_invoke(const void* handle, cons
         return error_response("InvalidParameters", error.what());
     } catch (const std::invalid_argument& error) {
         return error_response("InvalidParameters", error.what());
+    } catch (const cymodelhub::Error& error) {
+        return error_response(error.code.c_str(), error.what());
     } catch (const std::exception& error) {
         return error_response("AnalysisFailed", error.what());
     } catch (...) {
         return error_response("AnalysisFailed", "Unknown native analysis failure");
+    }
+}
+
+extern "C" __declspec(dllexport) char* cytextlab_install_detector(const void* handle, const char* name,
+                                                                int (*progress)(const char*)) noexcept {
+    try {
+        if (!handle || !name) {
+            return error_response("InvalidParameters", "Missing engine handle or detector name");
+        }
+        return response({{"result", static_cast<const Engine*>(handle)->install_model(name, [progress](const json& job) {
+            return !progress || progress(job.dump().c_str()) != 0;
+        })}});
+    } catch (const cymodelhub::Error& error) {
+        return error_response(error.code.c_str(), error.what());
+    } catch (const std::exception& error) {
+        return error_response("InstallationError", error.what());
+    } catch (...) {
+        return error_response("InstallationError", "Unknown CyModelHub failure");
     }
 }
 

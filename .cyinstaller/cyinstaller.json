@@ -7,15 +7,30 @@
     "publisher": "CyberAlien",
     "description": {
       "en": "Local text analysis and forensics workbench.",
-      "fr": "Atelier local d’analyse et de forensique de textes."
+      "fr": "Atelier local dâ€™analyse et de forensique de textes."
     }
   },
-  "source": { "github": "MrMybal/CyTextLAB" },
+  "source": {
+    "github": "MrMybal/CyTextLAB"
+  },
   "platforms": {
-    "windows": { "archs": ["x64"], "main_executable": "bin/CyTextLab.exe" }
+    "windows": {
+      "archs": [
+        "x64"
+      ],
+      "main_executable": "bin/CyTextLab.exe"
+    },
+    "linux": {
+      "archs": [
+        "x64"
+      ],
+      "main_executable": "bin/CyTextLab"
+    }
   },
   "install": {
-    "scopes": ["user"],
+    "scopes": [
+      "user"
+    ],
     "default_scope": "user",
     "default_dir": "{programs}/CyTextLab",
     "allow_custom_dir": true
@@ -25,18 +40,25 @@
     "data": "{install_dir}/data/models",
     "cache": "{install_dir}/runtime/download-cache",
     "extra": [
-      { "path": "{localappdata}/CyTextLab/cytools", "category": "config" }
+      {
+        "path": "{localappdata}/CyTextLab/cytools",
+        "category": "config"
+      }
     ]
   },
   "prerequisites": [
-    { "id": "vcredist-2015-2022", "arch": "x64", "min_version": "14.40" }
+    {
+      "id": "vcredist-2015-2022",
+      "arch": "x64",
+      "min_version": "14.40"
+    }
   ],
   "integration": {
     "shortcuts": [
       {
         "location": "start_menu",
         "name": "{app.name}",
-        "target": "{install_dir}/bin/CyTextLab.exe",
+        "target": "{install_dir}/{app.main_executable}",
         "working_dir": "{install_dir}"
       }
     ]
@@ -46,13 +68,31 @@
     "graceful_timeout_s": 30
   },
   "update": {
-    "channels": ["stable"],
+    "channels": [
+      "stable"
+    ],
     "check_interval_hours": 24,
     "auto_download": false,
     "confirm_startup": true,
     "confirm_attempts": 3
   },
   "signing": {
-    "publisher_key": "ed25519:o43an4noyZu9hJxsVAnMuvilTRghWBuK5wCSlxpHaB0="
+    "mode": "github"
+  },
+  "linux_packages": {
+    "run": true,
+    "deb": {
+      "enabled": true,
+      "package": "cytextlab",
+      "maintainer": "CyberAlien",
+      "depends": "libc6 (>= 2.38), libgcc-s1, libicu74, libstdc++6 (>= 13.1), zenity"
+    }
+  },
+  "portable": {
+    "windows": true,
+    "linux": true,
+    "config": "data/settings",
+    "data": "data/models",
+    "cache": "runtime/download-cache"
   }
 }

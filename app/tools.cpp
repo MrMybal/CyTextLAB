@@ -1,5 +1,6 @@
 #include "tools.hpp"
 
+#include "model_hub.hpp"
 #include "cytextlab/onnx.hpp"
 #include "cytextlab/report.hpp"
 
@@ -63,9 +64,15 @@ std::vector<PluginLoadResult> register_tools(ToolRegistry& registry, const std::
         registry.add(std::move(info), [model_cache, detectrl_x, state = std::make_shared<DetectorState>()]
                 (const Document& document, std::string_view) {
             std::call_once(state->initialized, [&] {
-                const ModelStore store(model_cache);
-                state->detector = detectrl_x ? make_detectrl_x_detector(store, 50, 0.5, XlmrLongText::chunk)
-                                             : make_almanach_xlmr_detector(store, 50, 0.5, XlmrLongText::chunk);
+                cymodelhub::Client hub;
+                const auto& spec = detectrl_x ? detectrl_x_model() : almanach_xlmr_model();
+                const auto model = find_detector_model(hub, spec, model_cache, true);
+                if (model.status != cymodelhub::Availability::ready) {
+                    throw cymodelhub::Error("ModelUnavailable", spec.id + ": " + model.detail);
+                }
+                const auto directory = model.entry.parent_path();
+                state->detector = detectrl_x ? make_detectrl_x_detector(directory, 50, 0.5, XlmrLongText::chunk)
+                                             : make_almanach_xlmr_detector(directory, 50, 0.5, XlmrLongText::chunk);
             });
             const auto assessment = state->detector->assess(document);
             return report_json(document, {}, &assessment);

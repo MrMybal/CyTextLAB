@@ -593,7 +593,6 @@ struct Options {
     std::filesystem::path document;
     std::filesystem::path comparison;
     std::filesystem::path model_cache;
-    std::filesystem::path ca_bundle;
     std::filesystem::path capture;
     std::string page;
     std::string theme;
@@ -703,8 +702,7 @@ int run(HINSTANCE instance, int show, const Options& options) {
         return result.status == PluginLoadStatus::failed;
     });
     ui::Workspace workspace(tools);
-    app::ModelsPanel models(std::filesystem::absolute(model_cache), options.ca_bundle,
-                            [&] { return choose_folder(window.handle); });
+    app::ModelsPanel models(std::filesystem::absolute(model_cache), [&] { return choose_folder(window.handle); });
     MenuContext context{settings, directory / "CyTextLabMCP.exe", manual, has_manual, models, workspace,
                         updates, options.relaunch_arguments};
     if (smoke) {
@@ -998,7 +996,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             } else if (option == L"--model-cache" && has_value) {
                 options.model_cache = absolute_path(args.get()[++index]);
             } else if (option == L"--ca-bundle" && has_value) {
-                options.ca_bundle = absolute_path(args.get()[++index]);
+                throw std::invalid_argument("CyModelHub manages TLS certificates for detector downloads.");
             } else if (option == L"--export-html" && has_value) {
                 options.export_html = args.get()[++index];
             } else if (option == L"--run-tools") {
@@ -1016,7 +1014,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             } else if (!option.starts_with(L"--") && options.document.empty()) {
                 options.document = absolute_path(args.get()[index]);
             } else {
-                throw std::invalid_argument("Usage: CyTextLab [--model-cache DIR] [--ca-bundle FILE] [--compare FILE] [FILE]");
+                throw std::invalid_argument("Usage: CyTextLab [--model-cache DIR] [--compare FILE] [FILE]");
             }
             for (int argument = first; argument <= index; ++argument) {
                 if (!options.relaunch_arguments.empty()) {

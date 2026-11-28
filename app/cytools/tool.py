@@ -6,7 +6,6 @@ import ctypes
 import json
 import os
 from pathlib import Path
-import shutil
 import sys
 import tempfile
 from threading import Event, Thread
@@ -22,6 +21,7 @@ ROOT = Path(__file__).resolve().parent
 BIN = ROOT.parent
 PACKAGE = BIN.parent
 AI_TOOLS = {"ai.almanach", "ai.detectrl_x"}
+HubProgress = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_char_p)
 
 
 class TextLabRuntime(Runtime):
@@ -48,6 +48,8 @@ class NativeEngine:
         library.cytextlab_open.restype = ctypes.c_void_p
         library.cytextlab_invoke.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
         library.cytextlab_invoke.restype = ctypes.c_void_p
+        library.cytextlab_install_detector.argtypes = [ctypes.c_void_p, ctypes.c_char_p, HubProgress]
+        library.cytextlab_install_detector.restype = ctypes.c_void_p
         library.cytextlab_free.argtypes = [ctypes.c_void_p]
         library.cytextlab_free.restype = None
         library.cytextlab_close.argtypes = [ctypes.c_void_p]
@@ -59,7 +61,20 @@ class NativeEngine:
 
     def invoke(self, operation, parameters):
         request = json.dumps(parameters, allow_nan=False, ensure_ascii=False).encode("utf-8")
-        pointer = self.library.cytextlab_invoke(self.handle, operation.encode("ascii"), request)
+        return self.read_result(self.library.cytextlab_invoke(self.handle, operation.encode("ascii"), request))
+
+    def install_detector(self, name, progress=None, pause=None):
+        @HubProgress
+        def report(data):
+            if progress:
+                job = json.loads(data)
+                done, total = job.get("done", 0), job.get("total", 0)
+                progress({"phase": "installing" if total and done >= total else "downloading", "bytes": done})
+            return int(pause is None or not pause.is_set())
+
+        return self.read_result(self.library.cytextlab_install_detector(self.handle, name.encode("ascii"), report))
+
+    def read_result(self, pointer):
         if not pointer:
             raise CyToolError("AnalysisFailed", "The native engine returned no result")
         try:
@@ -109,55 +124,6 @@ def create_runtime(data_dir, engine, lifetime):
     return runtime
 
 
-def install_model(engine, storage, name, ca_bundle, progress=None, pause=None):
-    model = engine.invoke("model_installation", {"name": name})
-    if model["installed"]:
-        return model["installed"]
-    storage.apply_environment()
-    if ca_bundle:
-        certificates = Path(ca_bundle).resolve()
-        if not certificates.is_file():
-            raise CyToolError("MissingDependency", "The specified TLS certificate bundle was not found")
-        os.environ["SSL_CERT_FILE"] = str(certificates)
-
-    def check_pause():
-        if pause and pause.is_set():
-            raise CyToolError("Paused", "Download paused. Select Download or resume to continue.", recoverable=True)
-
-    # The native store publishes a revision after verifying the copied files.
-    complete, last_report = 0, 0
-    files = {}
-    for artifact in model["artifacts"]:
-        check_pause()
-        def report(received, _size):
-            nonlocal last_report
-            total = complete + received
-            if progress and (total < last_report or total - last_report >= 1024 * 1024):
-                progress({"phase": "downloading", "bytes": total})
-                last_report = total
-
-        result = storage.download(artifact["url"], sha256=artifact["sha256"], size=artifact["size"],
-                                  revision=model["revision"], progress=report, pause=pause)
-        check_pause()
-        if result["state"] != "Completed":
-            raise CyToolError(result["state"], result.get("action", "The model download could not complete."),
-                              recoverable=True)
-        files[artifact["filename"]] = result["path"]
-        complete += artifact["size"]
-        if progress:
-            progress({"phase": "downloading", "bytes": complete})
-            last_report = complete
-
-    check_pause()
-    target = engine.cache
-    target.mkdir(parents=True, exist_ok=True)
-    if shutil.disk_usage(target).free < complete:
-        raise CyToolError("InsufficientDiskSpace", f"Free {complete:,} bytes in {target} to install the model.")
-    if progress:
-        progress({"phase": "installing", "bytes": complete})
-    return engine.invoke("install_model", {"name": name, "artifacts": files})
-
-
 def emit(message):
     print(json.dumps(message, ensure_ascii=True), flush=True)
 
@@ -178,8 +144,8 @@ def main(arguments):
     actions = [settings.install_model, settings.stdio, settings.storage_status, settings.storage_mode]
     if sum(map(bool, actions)) > 1 or (any(actions) and command):
         parser.error("Select only one command")
-    if settings.ca_bundle and not settings.install_model:
-        parser.error("--ca-bundle requires --install-model")
+    if settings.ca_bundle:
+        parser.error("CyModelHub manages TLS certificates for detector downloads.")
     if settings.install_progress and not settings.install_model:
         parser.error("--install-progress requires --install-model")
     if settings.shared_root and settings.storage_mode != "shared":
@@ -204,8 +170,7 @@ def main(arguments):
                     os.read(sys.stdin.fileno(), 1)
                     pause.set()
                 Thread(target=wait_for_pause, daemon=True).start()
-            path = install_model(engine, storage, settings.install_model, settings.ca_bundle,
-                                 emit if settings.install_progress else None, pause)
+            path = engine.install_detector(settings.install_model, emit if settings.install_progress else None, pause)
             if settings.install_progress:
                 emit({"installed": path})
             else:

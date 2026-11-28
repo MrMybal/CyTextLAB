@@ -5,6 +5,8 @@ description: Embed the text engine and locate the public APIs.
 section: Integrations
 order: 4
 revision: 1
+previous: mcp#connect
+next:
 ---
 
 ## Embed the engine {#embed}

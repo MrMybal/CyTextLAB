@@ -1,6 +1,6 @@
 # Build the offline manual
 
-Use Node.js 22 or later and a local [CyDoc](https://github.com/MrMybal/CyDoc) checkout. Build CyDoc and create its package with `npm ci` and `npm pack` from that checkout. Install the resulting local archive into this workspace with `npm install --prefix .CyDocBuild --no-save /path/to/cydoc-0.1.0.tgz`. Use a CyDoc checkout that supports a sibling export from `.CyDocBuild`.
+Use Node.js 22 or later and a local [CyDoc](https://github.com/MrMybal/CyDoc) checkout. Build CyDoc and create its package with `npm ci` and `npm pack` from that checkout. Install the resulting local archive into this workspace with `npm install --prefix .CyDocBuild --no-save /path/to/cydoc-0.2.0.tgz`. Use CyDoc 0.2.0 from commit `9837f81`. Both commands below regenerate the public export.
 
 From the CyTextLab root, rebuild and validate the export.
 

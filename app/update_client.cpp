@@ -87,6 +87,17 @@ UpdateClient::UpdateClient(const std::filesystem::path& installation_root)
     std::ifstream metadata(engine_ / "app-install.json", std::ios::binary);
     const auto receipt = Json::parse(metadata, nullptr, false);
     const auto paths = receipt.find("paths");
+    if (receipt.is_object() && receipt.value("portable", false)) {
+        std::ifstream metadata(engine_ / "portable.json", std::ios::binary);
+        const auto portable = Json::parse(metadata, nullptr, false);
+        if (portable.is_object() && portable.value("portable_format", 0) == 1 &&
+            field(portable, "app_id") == app_id && field(receipt, "app_id") == app_id &&
+            path_field(receipt, "install_dir") == "." && paths != receipt.end() &&
+            path_field(*paths, "config") == "data/settings" && path_field(*paths, "data") == "data/models") {
+            installation_ = UpdateInstallation::online;
+        }
+        return;
+    }
     if (field(receipt, "app_id") != app_id ||
         !same_path(path_field(receipt, "install_dir"), installation_root) || paths == receipt.end() ||
         !same_path(path_field(*paths, "config"), settings_) || !same_path(path_field(*paths, "data"), models_)) {

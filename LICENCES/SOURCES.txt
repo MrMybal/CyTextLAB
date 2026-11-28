@@ -2,6 +2,7 @@ CyToolsCore 0.14.0 (MIT): https://github.com/MrMybal/CyToolsCore
 Integration: https://github.com/MrMybal/CyToolsCore/blob/main/Docs/NativeCommunication.md
 CyMCPSDK, bundled by CyToolsCore (MIT): https://github.com/MrMybal/CyMCPSDK
 CyModelHub MIT client, bundled by CyToolsCore: https://github.com/MrMybal/CyModelHub
+CyModelHub native MIT client linked by the application: https://github.com/MrMybal/CyModelHub/tree/bda477b76f563fef6b02213fe630a87530399c9f
 CPython (PSF): https://github.com/python/cpython
 nlohmann/json 3.12.0 (MIT): https://github.com/nlohmann/json/tree/v3.12.0
 cpp-httplib (MIT): https://github.com/yhirose/cpp-httplib

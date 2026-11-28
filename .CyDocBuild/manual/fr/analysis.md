@@ -5,8 +5,16 @@ description: Lire les fréquences, la structure, les caractères cachés, le sty
 section: Guide utilisateur
 parent: overview
 order: 1
-sourceRevision: 3
+sourceRevision: 4
+previous: overview#getting-started
+next: investigation#case
 ---
+
+Choisissez une vue selon votre question. Le graphe propose aussi une vue textuelle des parcours.
+
+```graph
+{"id": "analysis-paths", "nodes": [{"id": "choose", "title": "Choisir une question", "x": 0, "y": 190, "outputs": [{"id": "explore", "label": "Termes", "type": "exec"}, {"id": "hidden", "label": "Caractères", "type": "exec"}, {"id": "style", "label": "Comparaison", "type": "exec"}]}, {"id": "explore", "title": "Retrouver un terme", "x": 350, "y": 0, "inputs": [{"id": "in", "label": "Entrée", "type": "exec"}], "link": "doc:analysis#explore"}, {"id": "hidden", "title": "Examiner un caractère", "x": 350, "y": 175, "inputs": [{"id": "in", "label": "Entrée", "type": "exec"}], "link": "doc:analysis#hidden"}, {"id": "style", "title": "Comparer deux textes", "x": 350, "y": 350, "inputs": [{"id": "in", "label": "Entrée", "type": "exec"}], "link": "doc:analysis#style"}], "links": [{"from": ["choose", "explore"], "to": ["explore", "in"]}, {"from": ["choose", "hidden"], "to": ["hidden", "in"]}, {"from": ["choose", "style"], "to": ["style", "in"]}]}
+```
 
 ## Explorer le texte {#explore}
 

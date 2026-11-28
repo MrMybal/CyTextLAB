@@ -6,14 +6,17 @@
 #include <stdexcept>
 #include <utility>
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__linux__)
 #include "cytextlab/plugin.h"
-
-#include <windows.h>
 
 #include <bit>
 #include <exception>
+#endif
+#ifdef _WIN32
+#include <windows.h>
 #include <system_error>
+#elif defined(__linux__)
+#include <dlfcn.h>
 #endif
 
 namespace cytextlab {
@@ -63,6 +66,32 @@ public:
 private:
     HMODULE handle_;
 };
+#elif defined(__linux__)
+class Module {
+public:
+    explicit Module(const std::filesystem::path& path) :
+        handle_(dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL)) {
+        if (!handle_) throw std::runtime_error(dlerror());
+    }
+
+    ~Module() { dlclose(handle_); }
+    Module(const Module&) = delete;
+    Module& operator=(const Module&) = delete;
+
+    [[nodiscard]] const CyTextLabPluginV1* descriptor() const {
+        dlerror();
+        auto* entry = dlsym(handle_, CYTEXTLAB_PLUGIN_ENTRY_V1);
+        if (const auto* error = dlerror()) throw std::runtime_error(error);
+        if (!entry) throw std::runtime_error("Missing export " CYTEXTLAB_PLUGIN_ENTRY_V1);
+        return std::bit_cast<CyTextLabEntryV1>(entry)();
+    }
+
+private:
+    void* handle_;
+};
+#endif
+
+#if defined(_WIN32) || defined(__linux__)
 
 struct PluginOutput {
     std::string text;
@@ -104,10 +133,14 @@ std::string run_plugin_tool(CyTextLabRunV1 run, const Document& document, std::s
     return std::move(output.text);
 }
 
-bool is_dll(const std::filesystem::directory_entry& entry) {
+bool is_plugin(const std::filesystem::directory_entry& entry) {
     const auto extension = entry.path().extension();
-    return CompareStringOrdinal(extension.c_str(), -1, L".dll", -1, TRUE) == CSTR_EQUAL &&
-           std::filesystem::is_regular_file(entry.symlink_status());
+#ifdef _WIN32
+    const bool matches = CompareStringOrdinal(extension.c_str(), -1, L".dll", -1, TRUE) == CSTR_EQUAL;
+#else
+    const bool matches = extension == ".so";
+#endif
+    return matches && std::filesystem::is_regular_file(entry.symlink_status());
 }
 #endif
 
@@ -116,7 +149,7 @@ bool is_dll(const std::filesystem::directory_entry& entry) {
 struct ToolRegistry::Impl {
     std::mutex mutex;
     Tools tools;
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__linux__)
     std::map<std::string, std::filesystem::path, std::less<>> plugins;
 #endif
 };
@@ -156,10 +189,10 @@ std::string ToolRegistry::run(std::string_view id, const Document& document, std
 }
 
 std::vector<PluginLoadResult> ToolRegistry::load_plugins(const std::filesystem::path& directory) {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__linux__)
     std::vector<std::filesystem::path> paths;
     for (const auto& entry : std::filesystem::directory_iterator(directory)) {
-        if (is_dll(entry)) {
+        if (is_plugin(entry)) {
             paths.push_back(entry.path());
         }
     }
@@ -222,7 +255,7 @@ std::vector<PluginLoadResult> ToolRegistry::load_plugins(const std::filesystem::
     return results;
 #else
     (void)directory;
-    throw std::runtime_error("DLL plugins are supported on Windows only");
+    throw std::runtime_error("Native plugins are supported on Windows and Linux");
 #endif
 }
 

@@ -5,6 +5,8 @@ description: Intégrer le moteur et retrouver les API publiques.
 section: Intégrations
 order: 4
 sourceRevision: 1
+previous: mcp#connect
+next:
 ---
 
 ## Intégrer le moteur {#embed}

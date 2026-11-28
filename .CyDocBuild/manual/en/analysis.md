@@ -5,8 +5,16 @@ description: Read frequencies, structure, hidden characters, style, comparisons 
 section: User guide
 parent: overview
 order: 1
-revision: 3
+revision: 4
+previous: overview#getting-started
+next: investigation#case
 ---
+
+Choose a view based on your question. The graph also offers a text view of these paths.
+
+```graph
+{"id": "analysis-paths", "nodes": [{"id": "choose", "title": "Choose a question", "x": 0, "y": 190, "outputs": [{"id": "explore", "label": "Terms", "type": "exec"}, {"id": "hidden", "label": "Characters", "type": "exec"}, {"id": "style", "label": "Comparison", "type": "exec"}]}, {"id": "explore", "title": "Find a term", "x": 350, "y": 0, "inputs": [{"id": "in", "label": "In", "type": "exec"}], "link": "doc:analysis#explore"}, {"id": "hidden", "title": "Inspect a character", "x": 350, "y": 175, "inputs": [{"id": "in", "label": "In", "type": "exec"}], "link": "doc:analysis#hidden"}, {"id": "style", "title": "Compare two texts", "x": 350, "y": 350, "inputs": [{"id": "in", "label": "In", "type": "exec"}], "link": "doc:analysis#style"}], "links": [{"from": ["choose", "explore"], "to": ["explore", "in"]}, {"from": ["choose", "hidden"], "to": ["hidden", "in"]}, {"from": ["choose", "style"], "to": ["style", "in"]}]}
+```
 
 ## Explore the text {#explore}
 

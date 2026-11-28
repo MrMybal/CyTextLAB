@@ -4,10 +4,14 @@ title: Connect an MCP client
 description: Start the local MCP companion and read the output of an analysis job.
 section: Integrations
 order: 3
-revision: 1
+revision: 2
+previous:
+next: library#embed
 ---
 
 ## Connect over stdio {#connect}
+
+The bundled MCP companion is available on Windows.
 
 Configure the client to run the installed `bin/CyTextLabMCP.exe` with the `--stdio` argument. Use the absolute path on your machine. Discover the available tools with `tools/list`.
 

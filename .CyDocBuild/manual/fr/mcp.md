@@ -4,10 +4,14 @@ title: Connecter un client MCP
 description: Lancer le compagnon MCP local et lire les résultats d’une tâche d’analyse.
 section: Intégrations
 order: 3
-sourceRevision: 1
+sourceRevision: 2
+previous:
+next: library#embed
 ---
 
 ## Se connecter sur stdio {#connect}
+
+Le compagnon MCP fourni est disponible sous Windows.
 
 Configurez le client pour lancer l’exécutable installé `bin/CyTextLabMCP.exe` avec l’argument `--stdio`. Indiquez son chemin absolu sur votre machine. Utilisez `tools/list` pour découvrir les outils disponibles.
 

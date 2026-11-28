@@ -5,7 +5,7 @@ This file is for assistants working on the application's documentation. The huma
 ```json
 {
   "application": "CyTextLab",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "entry": "Documentation.html",
   "manifest": "DocData/manifest.json",
   "defaultLocale": "en",
@@ -13,7 +13,9 @@ This file is for assistants working on the application's documentation. The huma
     "en",
     "fr"
   ],
-  "modules": []
+  "modules": [
+    "graph"
+  ]
 }
 ```
 

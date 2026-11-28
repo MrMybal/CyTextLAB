@@ -12,10 +12,12 @@
 
 namespace cytextlab::app {
 
+struct ModelLocation;
+
 class ModelsPanel {
 public:
     using ChooseFolder = std::function<std::optional<std::filesystem::path>()>;
-    ModelsPanel(std::filesystem::path cache, std::filesystem::path ca_bundle, ChooseFolder choose_folder);
+    ModelsPanel(std::filesystem::path cache, ChooseFolder choose_folder);
     ~ModelsPanel();
 
     static constexpr bool enabled =
@@ -30,10 +32,13 @@ public:
     bool draw();
 
 private:
-    enum class Status { unchecked, installed, missing, invalid, error, paused };
+    enum class Status { unchecked, installed, missing, installing, incomplete, unverified, invalid, unavailable, error, paused };
     struct ModelState {
         Status status{Status::unchecked};
         std::string detail;
+        std::filesystem::path entry;
+        bool shared{};
+        bool hub_unavailable{};
     };
     struct Transfer {
         std::atomic<std::uintmax_t> bytes{};
@@ -47,13 +52,14 @@ private:
         std::string error;
     };
 
-    void check_cache();
+    static ModelState from_location(ModelLocation model);
+    static ModelState from_error(const std::exception& error);
+    void check_models();
     void download(std::size_t index);
     void request_storage(bool save);
     void draw_storage();
 
     std::filesystem::path cache_;
-    std::filesystem::path ca_bundle_;
     ChooseFolder choose_folder_;
     std::array<ModelState, 2> models_;
     std::shared_ptr<Transfer> transfer_;

@@ -1,7 +1,7 @@
 #include "models_panel.hpp"
 
 #include "installation_client.hpp"
-#include "cytextlab/models.hpp"
+#include "model_hub.hpp"
 
 #include <cyui/Core.h>
 #include <nlohmann/json.hpp>
@@ -15,13 +15,12 @@ namespace {
 
 struct ModelEntry {
     const char* name;
-    const wchar_t* argument;
     const ModelSpec& (*spec)();
 };
 
 constexpr std::array entries{
-    ModelEntry{"ALMAnaCH", L"almanach", almanach_xlmr_model},
-    ModelEntry{"DetectRL-X", L"detectrl-x", detectrl_x_model},
+    ModelEntry{"ALMAnaCH", almanach_xlmr_model},
+    ModelEntry{"DetectRL-X", detectrl_x_model},
 };
 
 std::uintmax_t transfer_size(const ModelSpec& spec) {
@@ -49,8 +48,8 @@ std::filesystem::path json_path(const nlohmann::json& value) {
 
 } // namespace
 
-ModelsPanel::ModelsPanel(std::filesystem::path cache, std::filesystem::path ca_bundle, ChooseFolder choose_folder)
-    : cache_(std::move(cache)), ca_bundle_(std::move(ca_bundle)), choose_folder_(std::move(choose_folder)) {}
+ModelsPanel::ModelsPanel(std::filesystem::path cache, ChooseFolder choose_folder)
+    : cache_(std::move(cache)), choose_folder_(std::move(choose_folder)) {}
 
 ModelsPanel::~ModelsPanel() {
     if (transfer_) {
@@ -64,22 +63,28 @@ void ModelsPanel::register_translations() {
         {"Download or resume", "Télécharger ou reprendre"},
         {"Pause download", "Mettre en pause"},
         {"Close", "Fermer"},
-        {"Check cache", "Vérifier le cache"},
-        {"Installed models folder", "Dossier des modèles installés"},
+        {"Refresh models", "Actualiser les modèles"},
+        {"Local fallback folder", "Dossier local de secours"},
+        {"CyModelHub shared path", "Chemin partagé CyModelHub"},
+        {"Local model path", "Chemin du modèle local"},
+        {"CyModelHub service is unavailable.", "Le service CyModelHub est indisponible."},
+        {"Get the CyModelHub setup", "Télécharger le setup de CyModelHub"},
+        {"Join installation", "Rejoindre l’installation"},
+        {"Verify model", "Vérifier le modèle"},
+        {"Installation in progress", "Installation en cours"},
+        {"Verification required", "Vérification requise"},
         {"Download size", "Taille du téléchargement"},
         {"GB", "Go"},
         {"License", "Licence"},
         {"Source on Hugging Face", "Source sur Hugging Face"},
-        {"Checking cached files…", "Vérification des fichiers en cache…"},
         {"Downloading…", "Téléchargement…"},
         {"Pausing…", "Mise en pause…"},
         {"Installing and verifying files…", "Installation et vérification des fichiers…"},
-        {"Installed and verified", "Installé et vérifié"},
         {"Not installed", "À installer"},
         {"Detection models", "Modèles de détection"},
         {"Model installed and verified", "Modèle installé et vérifié"},
-        {"The AI signal detectors need these models. Files are downloaded once, checked against their SHA-256 fingerprint, then used offline.",
-         "Les détecteurs de signaux IA ont besoin de ces modèles. Les fichiers sont téléchargés une seule fois, vérifiés par leur empreinte SHA-256, puis utilisés hors ligne."},
+        {"CyModelHub shares verified detector models. CyTextLab also recognizes previously installed local models.",
+         "CyModelHub partage les modèles de détection vérifiés. CyTextLab reconnaît aussi les modèles déjà installés localement."},
         {"Downloading", "Téléchargement"},
         {"Checking", "Vérification"},
         {"Installed", "Installé"},
@@ -87,12 +92,10 @@ void ModelsPanel::register_translations() {
         {"Error", "Erreur"},
         {"Paused", "En pause"},
         {"Unknown", "Inconnu"},
-        {"Cache files are incomplete or invalid.", "Les fichiers en cache sont incomplets ou invalides."},
-        {"Could not check the cache.", "Impossible de vérifier le cache."},
-        {"Download paused. The next attempt resumes from the download cache.",
-         "Téléchargement en pause. Le prochain essai reprendra depuis le cache."},
-        {"Model installation failed.", "L’installation du modèle a échoué."},
-        {"This build does not include HTTPS downloads.", "Cette version ne permet pas les téléchargements HTTPS."},
+        {"The model is incompatible or its files failed verification.", "Le modèle est incompatible ou ses fichiers n’ont pas passé la vérification."},
+        {"Could not check the model.", "Impossible de vérifier le modèle."},
+        {"Waiting paused. CyModelHub keeps the installation available to other clients.",
+         "Attente mise en pause. L’installation reste accessible aux autres clients de CyModelHub."},
         {"Options", "Options"},
         {"Installation storage", "Stockage de l’installation"},
         {"Download cache", "Cache de téléchargement"},
@@ -106,8 +109,8 @@ void ModelsPanel::register_translations() {
         {"Saving storage settings…", "Enregistrement des réglages de stockage…"},
         {"Storage settings saved. Restart CyTextLab to apply them.",
          "Réglages enregistrés. Redémarrez CyTextLab pour les appliquer."},
-        {"A shared cache can reuse downloaded files across tools. Installed models stay in the CyTextLab folder.",
-         "Un cache partagé permet de réutiliser les téléchargements entre outils. Les modèles installés restent dans le dossier CyTextLab."},
+        {"These settings apply to CyToolsCore. CyModelHub manages detector storage.",
+         "Ces réglages concernent CyToolsCore. CyModelHub gère le stockage des modèles de détection."},
     });
 }
 
@@ -116,26 +119,45 @@ void ModelsPanel::open(bool storage_options) {
     open_popup_ = true;
     if (show_storage_ && !storage_ && !storage_request_.valid()) {
         request_storage(false);
-    } else if (!show_storage_ && models_.front().status == Status::unchecked && !check_.valid()) {
-        check_cache();
+    } else if (!show_storage_ && !check_.valid() && !installation_.valid()) {
+        check_models();
     }
 }
 
-void ModelsPanel::check_cache() {
+ModelsPanel::ModelState ModelsPanel::from_location(ModelLocation model) {
+    using cymodelhub::Availability;
+    switch (model.status) {
+        case Availability::ready:
+            return {Status::installed, {}, std::move(model.entry), model.shared, model.hub_unavailable};
+        case Availability::absent: return {Status::missing, {}, {}, false};
+        case Availability::installing: return {Status::installing, {}, {}, false};
+        case Availability::incomplete: return {Status::incomplete, {}, {}, false};
+        case Availability::unverified: return {Status::unverified, {}, {}, false};
+        default: return {Status::invalid, std::move(model.detail), {}, false};
+    }
+}
+
+ModelsPanel::ModelState ModelsPanel::from_error(const std::exception& error) {
+    if (const auto* hub = dynamic_cast<const cymodelhub::Error*>(&error)) {
+        if (hub->code == "Paused") {
+            return {Status::paused, {}, {}, false};
+        }
+        if (hub->code == "ServiceUnavailable") {
+            return {Status::unavailable, {}, {}, false};
+        }
+    }
+    return {Status::error, error.what(), {}, false};
+}
+
+void ModelsPanel::check_models() {
     check_ = std::async(std::launch::async, [cache = cache_] {
+        cymodelhub::Client hub;
         std::array<ModelState, entries.size()> results;
         for (std::size_t index = 0; index < entries.size(); ++index) {
             try {
-                const auto& spec = entries[index].spec();
-                if (ModelStore(cache).locate(spec)) {
-                    results[index].status = Status::installed;
-                } else {
-                    const auto version = cache / spec.id / spec.version;
-                    results[index].status = std::filesystem::exists(std::filesystem::symlink_status(version))
-                        ? Status::invalid : Status::missing;
-                }
+                results[index] = from_location(find_detector_model(hub, entries[index].spec(), cache));
             } catch (const std::exception& error) {
-                results[index] = {Status::error, error.what()};
+                results[index] = from_error(error);
             }
         }
         return results;
@@ -143,45 +165,23 @@ void ModelsPanel::check_cache() {
 }
 
 void ModelsPanel::download(std::size_t index) {
-#ifdef CYTEXTLAB_WITH_CURL
     auto transfer = std::make_shared<Transfer>();
-    installation_ = std::async(std::launch::async, [cache = cache_, ca_bundle = ca_bundle_, index, transfer] {
+    installation_ = std::async(std::launch::async, [cache = cache_, index, transfer] {
         try {
-            std::vector<std::wstring> arguments{L"--install-model", entries[index].argument, L"--install-progress",
-                                               L"--model-cache", cache.wstring()};
-            if (!ca_bundle.empty()) {
-                arguments.insert(arguments.end(), {L"--ca-bundle", ca_bundle.wstring()});
-            }
-            ModelState result{Status::missing, {}};
-            const auto exit = run_installation_command(arguments, [&](std::string_view line) {
-                const auto reply = nlohmann::json::parse(line, nullptr, false);
-                if (!reply.is_object()) {
-                    return;
-                }
-                if (reply.contains("bytes")) {
-                    transfer->bytes = reply.at("bytes").get<std::uintmax_t>();
-                    transfer->publishing = reply.at("phase") == "installing";
-                } else if (reply.contains("installed")) {
-                    result = {Status::installed, {}};
-                } else if (reply.contains("error")) {
-                    const auto& error = reply.at("error");
-                    result = error.at("code") == "Paused" ? ModelState{Status::paused, {}}
-                        : ModelState{Status::missing, error.at("message").get<std::string>()};
-                }
-            }, &transfer->pause);
-            if (exit != 0 && result.status == Status::installed) {
-                return ModelState{Status::missing, {}};
-            }
-            return result;
+            cymodelhub::Client hub;
+            return from_location(install_detector_model(hub, entries[index].spec(), cache, [&](const auto& job) {
+                const auto done = job.value("done", std::uintmax_t{});
+                const auto total = job.value("total", std::uintmax_t{});
+                transfer->bytes = done;
+                transfer->publishing = total != 0 && done >= total;
+                return !transfer->pause;
+            }));
         } catch (const std::exception& error) {
-            return ModelState{Status::missing, error.what()};
+            return from_error(error);
         }
     });
     transfer_ = std::move(transfer);
     installing_ = index;
-#else
-    (void)index;
-#endif
 }
 
 void ModelsPanel::request_storage(bool save) {
@@ -221,7 +221,7 @@ void ModelsPanel::request_storage(bool save) {
 
 void ModelsPanel::draw_storage() {
     ImGui::PushTextWrapPos(0.0f);
-    cyui::textDim("%s", cyui::tr("A shared cache can reuse downloaded files across tools. Installed models stay in the CyTextLab folder.").c_str());
+    cyui::textDim("%s", cyui::tr("These settings apply to CyToolsCore. CyModelHub manages detector storage.").c_str());
     ImGui::PopTextWrapPos();
     cyui::space(6);
     if (storage_) {
@@ -278,9 +278,6 @@ bool ModelsPanel::draw() {
     }
     if (ready(installation_)) {
         models_[installing_] = installation_.get();
-        if (models_[installing_].status == Status::missing && models_[installing_].detail.empty()) {
-            models_[installing_].detail = cyui::tr("Model installation failed.");
-        }
         if (models_[installing_].status == Status::installed) {
             cyui::notify(cyui::tr("Model installed and verified").c_str(), cyui::Tone::success);
         }
@@ -305,7 +302,7 @@ bool ModelsPanel::draw() {
     if (!cyui::beginModal(title.c_str(), &visible_, 600.0f)) {
         return false;
     }
-    if (restart_required_) {
+    if (show_storage_ && restart_required_) {
         cyui::callout(cyui::Tone::warning, cyui::tr("Storage settings saved. Restart CyTextLab to apply them.").c_str());
     }
     if (show_storage_) {
@@ -315,12 +312,14 @@ bool ModelsPanel::draw() {
         return true;
     }
     ImGui::PushTextWrapPos(0.0f);
-    cyui::textDim("%s", cyui::tr("The AI signal detectors need these models. Files are downloaded once, checked against "
-                                 "their SHA-256 fingerprint, then used offline.").c_str());
+    cyui::textDim("%s", cyui::tr("CyModelHub shares verified detector models. CyTextLab also recognizes previously installed local models.").c_str());
     ImGui::PopTextWrapPos();
-#ifndef CYTEXTLAB_WITH_CURL
-    cyui::callout(cyui::Tone::warning, cyui::tr("This build does not include HTTPS downloads.").c_str());
-#endif
+    if (std::ranges::any_of(models_, [](const auto& model) {
+            return model.status == Status::unavailable || model.hub_unavailable;
+        })) {
+        cyui::callout(cyui::Tone::warning, cyui::tr("CyModelHub service is unavailable.").c_str());
+        ImGui::TextLinkOpenURL(cyui::tr("Get the CyModelHub setup").c_str(), model_hub_setup_url);
+    }
     cyui::space(4);
     for (std::size_t index = 0; index < entries.size(); ++index) {
         const cyui::ScopedID id(static_cast<int>(index));
@@ -332,7 +331,8 @@ bool ModelsPanel::draw() {
         const auto& model = models_[index];
         const bool downloading = transfer_ && index == installing_;
         const auto tone = model.status == Status::installed ? cyui::Tone::success
-                        : model.status == Status::invalid || model.status == Status::error ? cyui::Tone::warning
+                        : model.status == Status::invalid || model.status == Status::error ||
+                          model.status == Status::unavailable ? cyui::Tone::warning
                         : cyui::Tone::neutral;
         if (cyui::beginCard("##model", nullptr, 0.0f, downloading ? cyui::Tone::accent : tone)) {
             cyui::heading(entry.name, 3);
@@ -340,8 +340,11 @@ bool ModelsPanel::draw() {
             const char* status = downloading ? "Downloading"
                                : check_.valid() ? "Checking"
                                : model.status == Status::installed ? "Installed"
-                               : model.status == Status::invalid ? "Incomplete"
-                               : model.status == Status::error ? "Error"
+                               : model.status == Status::incomplete ? "Incomplete"
+                               : model.status == Status::installing ? "Installation in progress"
+                               : model.status == Status::unverified ? "Verification required"
+                               : model.status == Status::error || model.status == Status::invalid ||
+                                 model.status == Status::unavailable ? "Error"
                                : model.status == Status::paused ? "Paused"
                                : model.status == Status::unchecked ? "Unknown" : "Not installed";
             cyui::badge(cyui::tr(status).c_str(), downloading ? cyui::Tone::accent : tone);
@@ -351,6 +354,12 @@ bool ModelsPanel::draw() {
                           cyui::tr("Download size").c_str(), size);
             ImGui::SameLine();
             ImGui::TextLinkOpenURL(cyui::tr("Source on Hugging Face").c_str(), repository.c_str());
+            if (!model.entry.empty()) {
+                cyui::textFaint("%s", cyui::tr(model.shared ? "CyModelHub shared path" : "Local model path").c_str());
+                ImGui::PushTextWrapPos(0.0f);
+                cyui::textMono("%s", display_path(model.entry).c_str());
+                ImGui::PopTextWrapPos();
+            }
             if (downloading) {
                 const auto received = std::min(bytes, transfer_->bytes.load());
                 const auto label = transfer_->publishing ? "Installing and verifying files…"
@@ -367,24 +376,25 @@ bool ModelsPanel::draw() {
                 }
             } else if (!check_.valid()) {
                 if (model.status == Status::invalid) {
-                    cyui::callout(cyui::Tone::warning, cyui::tr("Cache files are incomplete or invalid.").c_str());
+                    cyui::callout(cyui::Tone::warning, cyui::tr("The model is incompatible or its files failed verification.").c_str());
                 } else if (model.status == Status::error) {
-                    cyui::callout(cyui::Tone::warning, cyui::tr("Could not check the cache.").c_str());
+                    cyui::callout(cyui::Tone::warning, cyui::tr("Could not check the model.").c_str());
                 }
                 if (!model.detail.empty()) {
                     cyui::callout(cyui::Tone::error, model.detail.c_str());
                 } else if (model.status == Status::paused) {
-                    cyui::callout(cyui::Tone::info, cyui::tr("Download paused. The next attempt resumes from the download cache.").c_str());
+                    cyui::callout(cyui::Tone::info, cyui::tr("Waiting paused. CyModelHub keeps the installation available to other clients.").c_str());
                 }
-#ifdef CYTEXTLAB_WITH_CURL
-                if (model.status != Status::installed && model.status != Status::unchecked) {
-                    const cyui::ScopedDisabled disabled(installation_.valid() || restart_required_ || storage_request_.valid());
-                    if (cyui::iconTextButton(cyui::icon::download, cyui::trLabel("Download or resume").c_str(),
+                if (model.status == Status::missing || model.status == Status::installing || model.status == Status::error ||
+                    model.status == Status::unverified || model.status == Status::incomplete || model.status == Status::paused) {
+                    const cyui::ScopedDisabled disabled(installation_.valid());
+                    const auto action = model.status == Status::installing ? "Join installation"
+                                      : model.status == Status::unverified ? "Verify model" : "Download or resume";
+                    if (cyui::iconTextButton(cyui::icon::download, cyui::trLabel(action).c_str(),
                                              cyui::Variant::primary)) {
                         download(index);
                     }
                 }
-#endif
             }
         }
         cyui::endCard();
@@ -392,7 +402,7 @@ bool ModelsPanel::draw() {
     }
     {
         const cyui::ScopedFont font(nullptr, 0.88f);
-        cyui::textFaint("%s", cyui::tr("Installed models folder").c_str());
+        cyui::textFaint("%s", cyui::tr("Local fallback folder").c_str());
         ImGui::PushTextWrapPos(0.0f);
         cyui::textMono("%s", display_path(cache_).c_str());
         ImGui::PopTextWrapPos();
@@ -400,8 +410,8 @@ bool ModelsPanel::draw() {
     cyui::space(4);
     {
         const cyui::ScopedDisabled disabled(check_.valid() || installation_.valid());
-        if (cyui::iconTextButton(cyui::icon::refresh, cyui::trLabel("Check cache").c_str(), cyui::Variant::ghost)) {
-            check_cache();
+        if (cyui::iconTextButton(cyui::icon::refresh, cyui::trLabel("Refresh models").c_str(), cyui::Variant::ghost)) {
+            check_models();
         }
     }
     cyui::modalButtons("Close", nullptr);

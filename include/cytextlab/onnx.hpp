@@ -49,6 +49,14 @@ enum class XlmrLongText { abstain, chunk };
 [[nodiscard]] std::unique_ptr<AiDetector> make_detectrl_x_detector(const ModelStore& store,
                                                                  std::size_t min_words, double threshold,
                                                                  XlmrLongText long_text);
+
+// Open the exact pinned weights and matching tokenizer from an already verified directory.
+[[nodiscard]] std::unique_ptr<AiDetector> make_almanach_xlmr_detector(const std::filesystem::path& directory,
+                                                                    std::size_t min_words, double threshold,
+                                                                    XlmrLongText long_text);
+[[nodiscard]] std::unique_ptr<AiDetector> make_detectrl_x_detector(const std::filesystem::path& directory,
+                                                                 std::size_t min_words, double threshold,
+                                                                 XlmrLongText long_text);
 #endif
 
 // Accepts CPU ONNX classifiers with int64 [1, n] inputs and one or two float logits.
@@ -63,10 +71,10 @@ private:
 #ifdef CYTEXTLAB_WITH_XLMR
     OnnxAiDetector(std::string_view graph, const std::filesystem::path& data_directory, OnnxTokenizer tokenizer,
                    OnnxDetectorOptions options, XlmrLongText long_text);
-    static std::unique_ptr<AiDetector> load_xlmr(const ModelStore&, const ModelSpec&, std::uint64_t weight_offset,
+    static std::unique_ptr<AiDetector> load_xlmr(const std::filesystem::path&, const ModelSpec&, std::uint64_t weight_offset,
                                                 std::size_t min_words, double threshold, XlmrLongText long_text);
-    friend std::unique_ptr<AiDetector> make_almanach_xlmr_detector(const ModelStore&, std::size_t, double, XlmrLongText);
-    friend std::unique_ptr<AiDetector> make_detectrl_x_detector(const ModelStore&, std::size_t, double, XlmrLongText);
+    friend std::unique_ptr<AiDetector> make_almanach_xlmr_detector(const std::filesystem::path&, std::size_t, double, XlmrLongText);
+    friend std::unique_ptr<AiDetector> make_detectrl_x_detector(const std::filesystem::path&, std::size_t, double, XlmrLongText);
 #endif
     struct Impl;
     std::unique_ptr<Impl> impl_;

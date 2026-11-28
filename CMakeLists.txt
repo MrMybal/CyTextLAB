@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(CyTextLab VERSION 0.1.0 LANGUAGES CXX)
+project(CyTextLab VERSION 0.2.1 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -16,14 +16,14 @@ find_package(ICU 67 REQUIRED COMPONENTS uc i18n)
 find_package(Threads REQUIRED)
 option(CYTEXTLAB_BUILD_TESTS "Build CyTextLab tests" ${PROJECT_IS_TOP_LEVEL})
 option(CYTEXTLAB_BUILD_UI "Build the embeddable CyUI workspace" OFF)
-option(CYTEXTLAB_BUILD_APP "Build the standalone Windows application and MCP server" OFF)
+option(CYTEXTLAB_BUILD_APP "Build the standalone desktop application" OFF)
 option(CYTEXTLAB_WITH_CURL "Enable the HTTPS model downloader" OFF)
 option(CYTEXTLAB_WITH_ONNX "Enable the ONNX text classifier backend" OFF)
 option(CYTEXTLAB_WITH_UDPIPE "Enable the UDPipe linguistic analyzer" OFF)
 option(CYTEXTLAB_WITH_XLMR "Enable native ALMAnaCH and DetectRL-X text detection" OFF)
 option(CYTEXTLAB_WITH_ALMANACH "Enable the XLM-R backends (compatibility option)" OFF)
-if(WIN32)
-    option(CYTEXTLAB_BUILD_PLUGINS "Build the Windows tool plugins" ${PROJECT_IS_TOP_LEVEL})
+if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    option(CYTEXTLAB_BUILD_PLUGINS "Build the native tool plugins" ${PROJECT_IS_TOP_LEVEL})
 endif()
 
 if(CYTEXTLAB_WITH_ALMANACH)
@@ -43,7 +43,7 @@ target_include_directories(CyTextLab
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     PRIVATE third_party/picosha2 third_party/miniz)
-target_link_libraries(CyTextLab PRIVATE ICU::uc ICU::i18n Threads::Threads)
+target_link_libraries(CyTextLab PRIVATE ICU::uc ICU::i18n Threads::Threads ${CMAKE_DL_LIBS})
 target_compile_definitions(CyTextLab PRIVATE CYTEXTLAB_VERSION="${PROJECT_VERSION}")
 if(WIN32)
     target_compile_definitions(CyTextLab PRIVATE NOMINMAX)
@@ -87,7 +87,7 @@ if(CYTEXTLAB_WITH_UDPIPE)
     install(FILES cmake/FindUDPipe.cmake DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/CyTextLab")
 endif()
 
-if(WIN32 AND CYTEXTLAB_BUILD_PLUGINS)
+if(CYTEXTLAB_BUILD_PLUGINS AND (WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
     add_library(cytextlab-readability-fr MODULE plugins/readability_fr.cpp)
     target_link_libraries(cytextlab-readability-fr PRIVATE CyTextLab::CyTextLab ICU::uc)
     set_target_properties(cytextlab-readability-fr PROPERTIES

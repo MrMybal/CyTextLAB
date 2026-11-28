@@ -6,6 +6,8 @@ section: Guide utilisateur
 parent: overview
 order: 2
 sourceRevision: 1
+previous: analysis#explore
+next: troubleshooting
 ---
 
 ## Le dossier {#case}

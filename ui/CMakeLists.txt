@@ -13,6 +13,24 @@ if(NOT TARGET CyUI::Core)
     if(NOT EXISTS "${CYTEXTLAB_CYUI_SOURCE_DIR}/CMakeLists.txt")
         message(FATAL_ERROR "Provide CyUI::Core or set CYTEXTLAB_CYUI_SOURCE_DIR")
     endif()
+    set(cytextlab_cyui_revision "1e9ed1f5fb6981fb54644184766c44a3cb93691e")
+    if(EXISTS "${CYTEXTLAB_CYUI_SOURCE_DIR}/.git")
+        find_package(Git REQUIRED)
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" -C "${CYTEXTLAB_CYUI_SOURCE_DIR}" rev-parse --verify HEAD
+            OUTPUT_VARIABLE cyui_revision
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            RESULT_VARIABLE cyui_git_result)
+        if(NOT cyui_git_result STREQUAL "0" OR NOT cyui_revision STREQUAL cytextlab_cyui_revision)
+            message(FATAL_ERROR "CYTEXTLAB_CYUI_SOURCE_DIR must point to CyUI 1.3.0 at ${cytextlab_cyui_revision}. Set it to a separate checkout of this commit.")
+        endif()
+    endif()
+    file(STRINGS "${CYTEXTLAB_CYUI_SOURCE_DIR}/include/cyui/CyUI.h" cyui_version_defines
+        REGEX "^#define CYUI_VERSION(_NUM)? ")
+    if(NOT "#define CYUI_VERSION \"1.3.0\"" IN_LIST cyui_version_defines
+       OR NOT "#define CYUI_VERSION_NUM 10300" IN_LIST cyui_version_defines)
+        message(FATAL_ERROR "CYTEXTLAB_CYUI_SOURCE_DIR must provide CYUI_VERSION 1.3.0 and CYUI_VERSION_NUM 10300")
+    endif()
     function(cytextlab_add_cyui)
         set(CYUI_BUILD_DEMO OFF)
         set(CYUI_BUILD_AUDIO OFF)

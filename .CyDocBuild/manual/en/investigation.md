@@ -6,6 +6,8 @@ section: User guide
 parent: overview
 order: 2
 revision: 1
+previous: analysis#explore
+next: troubleshooting
 ---
 
 ## The case file {#case}

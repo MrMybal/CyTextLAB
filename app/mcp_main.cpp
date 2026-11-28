@@ -31,7 +31,9 @@ int wmain(int argc, wchar_t** argv) {
 
         const Handle job(CreateJobObjectW(nullptr, nullptr), CloseHandle);
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
-        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        // Keep the Python host tied to the launcher and let its on-demand CyModelHub service persist.
+        limits.BasicLimitInformation.LimitFlags =
+            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK;
         if (!job || !SetInformationJobObject(job.get(), JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
             windows_error("Cannot create the CyToolsCore process job");
         }

@@ -50,7 +50,14 @@ int main() {
 | Bibliothèque avec panneau CyUI | `CYTEXTLAB_BUILD_UI=ON`, puis `CyTextLab::UI` |
 | Application autonome avec MCP | `CYTEXTLAB_BUILD_APP=ON`, puis installation du build |
 
-Le panneau `cytextlab::ui::Workspace` affiche l’éditeur, les statistiques, les fréquences, la structure, les observations Unicode et les outils enregistrés. L’hôte fournit son contexte ImGui, son `ToolRegistry` et, s’il le souhaite, les actions d’ouverture et d’export. On peut aussi ajouter `ui/` directement à un projet qui a importé `CyTextLab::CyTextLab`. `ui/` utilise la cible `CyUI::Core` de l’hôte si elle existe, ou le code source indiqué par `CYTEXTLAB_CYUI_SOURCE_DIR`.
+Le panneau `cytextlab::ui::Workspace` affiche l’éditeur, les statistiques, les fréquences, la structure, les observations Unicode et les outils enregistrés. L’hôte fournit son contexte ImGui, son `ToolRegistry` et, s’il le souhaite, les actions d’ouverture et d’export. On peut aussi ajouter `ui/` directement à un projet qui a importé `CyTextLab::CyTextLab`. Si l’hôte fournit CyUI, il doit exposer les cibles `CyUI::Core` et `CyUI::Plots`. Avec `CYTEXTLAB_CYUI_SOURCE_DIR`, CyTextLab compile ces modules depuis les sources locales de CyUI 1.3.0 au commit `1e9ed1f5fb6981fb54644184766c44a3cb93691e`.
+
+```powershell
+git clone https://github.com/MrMybal/CyUI.git ./deps/CyUI
+git -C ./deps/CyUI switch --detach 1e9ed1f5fb6981fb54644184766c44a3cb93691e
+```
+
+Pour une compilation existante, utiliser un nouveau dossier de build ou faire pointer `CYTEXTLAB_APP_IMGUI_DIR` vers `third_party/imgui` du checkout sélectionné.
 
 ```cpp
 #include <cytextlab/ui.hpp>
@@ -107,42 +114,20 @@ Les identifiants restent `cytextlab_analyze`, `cytextlab_compare`, `cytextlab_li
 
 ## Distribuer CyTextLab avec CyInstaller
 
-Le setup Windows x64 installe CyTextLab pour l’utilisateur courant. Il inclut l’interface, les DLL, le plugin de lisibilité, le compagnon MCP et le moteur CyInstaller. Les poids des détecteurs restent dans `data/models/`, à télécharger depuis CyTextLab. Le setup hors ligne contient le programme complet. Si le redistribuable Visual C++ x64 est absent, son installation peut demander une connexion réseau et une élévation.
+Utiliser les moteurs CyInstaller de la release officielle 0.1.0 pour chaque plateforme et vérifier leurs SHA-256 avant de les lancer. Le manifeste conserve `mrmybal.cytextlab` et déclare `signing.mode: github`. Ce mode vérifie les empreintes des fichiers référencés par les métadonnées GitHub. Il ne requiert aucune clé de signature.
 
-Préparer une release depuis un build Windows Release avec la version d’application déclarée dans `CYTEXTLAB_DESKTOP_VERSION` et une entrée correspondante dans [CHANGELOG.md](../CHANGELOG.md). Utiliser le moteur CyInstaller de confiance, avec son interface et les notices du même jeu de sources. La clé privée doit rester hors du dépôt et correspondre à la clé publique de [.cyinstaller/cyinstaller.json](../.cyinstaller/cyinstaller.json).
+Sous Windows, exécuter `.cyinstaller/package.py` avec le dossier de compilation Release, le moteur Windows et un dossier de sortie vide. Sous WSL, installer le composant `Desktop` dans un dossier vide, puis produire les distributions Linux avec le moteur Linux.
 
-```powershell
-python .cyinstaller/package.py `
-  --build-dir out/build-cyinstaller `
-  --engine D:/_Project/CyInstaller/build/bin/Release/cyinstall.exe `
-  --key "$env:LOCALAPPDATA/CyInstaller/Signing/CyTextLab/publisher.key" `
-  --output out/cyinstaller/0.1.0
+```sh
+cmake --install build-linux --config Release --component Desktop --prefix out/linux-stage
+/path/to/cyinstall release --manifest .cyinstaller/cyinstaller.json \
+  --changelog CHANGELOG.md --app-dir out/linux-stage --version 0.2.1 \
+  --platform linux-x64 --out out/linux-release --no-websetup
 ```
 
-Pour la version suivante, passer aussi `--previous` avec le fichier `update.json` de la version précédente. Le script prépare une installation CMake vierge et demande à CyInstaller de produire les fichiers de release signés. La bibliothèque C++ reste en version 0.1.0.
+Assembler les fichiers des deux plateformes avec le même manifeste, puis régénérer `update.json` avec `cyinstall release-manifest`. Publier les archives `*-portable.zip` pour les utilisateurs et les fichiers `*-portable-payload.zip` pour le moteur de mise à jour.
 
-Le dépôt de sources privé permet de distribuer le setup hors ligne. Pour activer les mises à jour dans **Aide → Rechercher des mises à jour…**, préparer la release avec `--distribution ORGANISATION/DÉPÔT` et publier les fichiers générés dans ce dépôt accessible sans authentification. Les utilisateurs d’un setup hors ligne passent à ce canal avec le setup d’une version plus récente. CyInstaller consulte alors le canal stable. Il propose le retour arrière si la nouvelle version échoue plusieurs fois avant de confirmer son démarrage.
-
-Une première installation nécessite un dossier vide. Pour passer d’une copie portable à une installation gérée, utiliser un autre dossier et recopier les modèles de `data/models/` ainsi que les préférences de `data/settings/`. Garder les dossiers d’enquête et leurs pièces à leur emplacement habituel. En cas d’installation endommagée, utiliser le setup de confiance de la même version ou d’une version plus récente. La désinstallation standard conserve les modèles et les préférences locaux. Avant une désinstallation avec nettoyage, sauvegarder `data/`, qui se trouve dans la racine d’installation.
-
-### Installer les détecteurs IA
-
-Dans l’application, ouvrir **Modèles**, puis cliquer sur **Télécharger ou reprendre** pour ALMAnaCH ou DetectRL-X. Le panneau indique le dossier d’installation, la licence, la source et la taille de chaque modèle, environ 1,12 Go. Le téléchargement se fait en arrière-plan et peut être mis en pause. Le modèle devient disponible après vérification de la taille et du SHA-256 de ses fichiers.
-
-Les poids et le tokenizer s’installent par défaut dans **`data/models/` à la racine de CyTextLab**. Le paquet de distribution crée ce dossier pour les installations à la demande. Les deux exécutables acceptent `--model-cache DIR` pour réutiliser ponctuellement un dossier de modèles existant. CyToolsCore détecte les installations complètes au démarrage de son runtime et les référence sur place si le service externe CyModelHub est disponible.
-
-Dans **Options → Stockage de l’installation**, choisir le cache de téléchargement **Local à CyTextLab** ou **Dossier partagé**, puis enregistrer et relancer l’application. CyToolsCore utilise `runtime/download-cache/` en mode local et le sous-dossier `downloads/` du dossier commun en mode partagé. Les téléchargements partiels restent dans le cache choisi pour permettre la reprise. Le changement de cache conserve les installations existantes dans leur dossier. La préférence du Tool se trouve dans `data/settings/installation-storage.json`.
-
-Une compilation avec `CYTEXTLAB_WITH_XLMR=ON` active les outils `ai.almanach` et `ai.detectrl_x`. Avec `CYTEXTLAB_WITH_CURL=ON`, l’installation est accessible depuis la fenêtre et depuis la ligne de commande.
-
-Si le réseau fournit sa propre autorité TLS, les deux exécutables acceptent `--ca-bundle FICHIER.pem` pour les téléchargements.
-
-```powershell
-./CyTextLabMCP.exe --install-model almanach
-./CyTextLabMCP.exe --install-model detectrl-x
-```
-
-Pour distribuer un paquet avec ces options, conserver les notices fournies dans les distributions indiquées par `ONNXRuntime_ROOT` et `CURL_ROOT`. Indiquer le dossier source de SentencePiece via `CYTEXTLAB_SENTENCEPIECE_SOURCE_DIR` pour installer ses notices avec le paquet.
+Le dépôt de distribution privé impose le téléchargement manuel des installateurs et du portable par les personnes autorisées. Une installation 0.1.0 en Ed25519 refuse une mise à jour ordinaire vers le mode GitHub. Sauvegarder `data/`, installer la 0.2.1 dans un dossier distinct, puis recopier `data/settings/` et `data/models/`. Les dossiers d’enquête et leurs pièces restent à leurs emplacements habituels.
 
 ## API d’analyse
 

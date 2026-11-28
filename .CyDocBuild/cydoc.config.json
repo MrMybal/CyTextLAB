@@ -1,14 +1,22 @@
 {
   "name": "CyTextLab",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "defaultLocale": "en",
   "locales": [
-    { "code": "en", "label": "English" },
-    { "code": "fr", "label": "Français" }
+    {
+      "code": "en",
+      "label": "English"
+    },
+    {
+      "code": "fr",
+      "label": "FranÃ§ais"
+    }
   ],
   "homePage": "overview",
   "content": "manual",
   "assets": "assets",
   "out": "../Documentation",
-  "modules": []
+  "modules": [
+    "graph"
+  ]
 }
