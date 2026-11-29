@@ -42,7 +42,11 @@ ctest --test-dir build -C Release --output-on-failure
 
 L’application Windows x64 demande CMake 3.24 ou ultérieur, CyUI et un runtime CPython embarquable privé avec CyToolsCore 0.14.0. Préparez-le avec [prepare_runtime.py](app/cytools/prepare_runtime.py), configurez avec `CYTEXTLAB_BUILD_APP=ON`, puis installez la compilation. Ouvrez `bin/CyTextLab.exe`, puis choisissez **Aide → Manuel** ou appuyez sur **F1**. [Commandes de compilation Windows](docs/reference-technique.fr.md#interface-intégrable-et-application-windows)
 
+Le setup Windows propose `%LOCALAPPDATA%\Programs\CyTextLab` pour l’utilisateur courant. Vous pouvez choisir un autre dossier dans lequel vous avez les droits d’écriture.
+
 ### Linux x64 (Ubuntu 24.04)
+
+Le setup `.run` propose `~/.local/opt/CyTextLab` et permet de choisir un autre dossier accessible en écriture. Le paquet Debian utilise son emplacement géré sous `/opt`.
 
 Installez le paquet Debian avec `sudo apt install ./CyTextLab-0.2.1-linux-x64.deb`, puis ouvrez CyTextLab depuis le menu des applications ou lancez `/opt/mrmybal.cytextlab/bin/CyTextLab`. Pour la version portable, extrayez `CyTextLab-0.2.1-linux-x64-portable.zip` et lancez `bin/CyTextLab` dans le dossier extrait. Sous Ubuntu 24.04, l’archive utilise les bibliothèques ICU du système et Zenity pour les boîtes de dialogue. Au besoin, installez-les avec `sudo apt install libicu74 zenity`.
 

@@ -116,6 +116,8 @@ Les identifiants restent `cytextlab_analyze`, `cytextlab_compare`, `cytextlab_li
 
 Utiliser les moteurs CyInstaller de la release officielle 0.1.0 pour chaque plateforme et vérifier leurs SHA-256 avant de les lancer. Le manifeste conserve `mrmybal.cytextlab` et déclare `signing.mode: github`. Ce mode vérifie les empreintes des fichiers référencés par les métadonnées GitHub. Il ne requiert aucune clé de signature.
 
+Les setups Windows et Linux installent l’application au nom `CyTextLab`. Conserver `{programs}/CyTextLab` comme destination proposée pour l’utilisateur courant et `allow_custom_dir: true` pour lui laisser choisir un dossier accessible en écriture. Le paquet Debian suit les chemins gérés par dpkg. La destination proposée s’applique aux nouvelles installations. Pour changer le dossier d’une installation existante, sauvegarder les préférences et modèles, désinstaller avec CyInstaller, réinstaller dans le dossier choisi et restaurer les données.
+
 Sous Windows, exécuter `.cyinstaller/package.py` avec le dossier de compilation Release, le moteur Windows et un dossier de sortie vide. Sous WSL, installer le composant `Desktop` dans un dossier vide, puis produire les distributions Linux avec le moteur Linux.
 
 ```sh
