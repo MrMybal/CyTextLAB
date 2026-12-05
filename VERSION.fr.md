@@ -2,6 +2,11 @@
 
 [English](VERSION.md)
 
+## Bibliothèque et application 0.2.2
+
+Le serveur MCP natif inclut Code Mode et un index documentaire à la demande.
+Voir le [guide MCP](Documentation/Documentation.html#/fr/mcp).
+
 ## Bibliothèque et application 0.2.1
 
 Cet état du code est en développement. La bibliothèque C++20 couvre les mesures textuelles, la comparaison de corpus et de documents, l’inspection Unicode et les exports structurés. L’application Windows x64 facultative ajoute un panneau CyUI intégrable, des outils de lisibilité du français, l’installation des modèles partagés via CyModelHub et un compagnon MCP CyToolsCore 0.14.0.

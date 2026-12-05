@@ -51,6 +51,9 @@ CONTROL
 depends=$(
     cd "$work"
     binaries=(-e "$deb/opt/CyTextLab/bin/CyTextLab")
+    if [[ -f "$deb/opt/CyTextLab/bin/CyTextLabNativeMCP" ]]; then
+        binaries+=(-e "$deb/opt/CyTextLab/bin/CyTextLabNativeMCP")
+    fi
     for plugin in "$deb/opt/CyTextLab/bin/plugins/"*.so; do
         if [[ -f "$plugin" ]]; then binaries+=(-e "$plugin"); fi
     done

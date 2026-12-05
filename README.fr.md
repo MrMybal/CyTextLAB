@@ -17,7 +17,7 @@
 
 # CyTextLab
 
-CyTextLab examine des textes, compare des documents et exporte des résultats structurés. Il comprend une bibliothèque C++20, un panneau CyUI intégrable et une application Windows et Linux, avec un compagnon MCP local sous Windows. [Notes de version](VERSION.fr.md)
+CyTextLab examine des textes, compare des documents et exporte des résultats structurés. Il comprend une bibliothèque C++20, un panneau CyUI intégrable, une application de bureau et un serveur MCP local pour Windows et Linux. [Notes de version](VERSION.fr.md)
 
 ## Ce que permet CyTextLab
 
@@ -50,7 +50,7 @@ Le setup `.run` propose `~/.local/opt/CyTextLab` et permet de choisir un autre d
 
 Installez le paquet Debian avec `sudo apt install ./CyTextLab-0.2.1-linux-x64.deb`, puis ouvrez CyTextLab depuis le menu des applications ou lancez `/opt/mrmybal.cytextlab/bin/CyTextLab`. Pour la version portable, extrayez `CyTextLab-0.2.1-linux-x64-portable.zip` et lancez `bin/CyTextLab` dans le dossier extrait. Sous Ubuntu 24.04, l’archive utilise les bibliothèques ICU du système et Zenity pour les boîtes de dialogue. Au besoin, installez-les avec `sudo apt install libicu74 zenity`.
 
-L’application Linux utilise SDL3 et inclut l’analyse de documents, les indices de lisibilité du français, les dossiers d’enquête, les rapports et le manuel hors ligne (**F1**). Le compagnon MCP fourni, le gestionnaire des détecteurs facultatifs et leurs fichiers sont disponibles dans la distribution Windows.
+L’application Linux utilise SDL3 et inclut l’analyse de documents, les indices de lisibilité du français, les dossiers d’enquête, les rapports et le manuel hors ligne (**F1**). Le gestionnaire des détecteurs et le compagnon CyToolsCore sont disponibles dans la distribution Windows.
 
 Pour compiler, utilisez les [sources de CyUI 1.3.0 à la révision requise](https://github.com/MrMybal/CyImgui_Interface/tree/1e9ed1f5fb6981fb54644184766c44a3cb93691e). Sous Ubuntu, installez `build-essential cmake ninja-build libicu-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libgl-dev dpkg-dev zenity xvfb xauth`. Utilisez un paquet de développement SDL3 3.4+ ou laissez CMake compiler la révision SDL3 prévue.
 
@@ -66,7 +66,9 @@ xvfb-run -a build-linux/app/CyTextLab --smoke
 | --- | --- |
 | Bibliothèque C++ | Lier `CyTextLab::CyTextLab` via `find_package` ou `add_subdirectory` |
 | Panneau intégrable | Activer `CYTEXTLAB_BUILD_UI` et lier `CyTextLab::UI` |
-| MCP | Configurer l’exécutable installé `bin/CyTextLabMCP.exe` avec `--stdio`. [Guide MCP](Documentation/Documentation.html#/fr/mcp) |
+| MCP | Configurer `bin/CyTextLabNativeMCP.exe` sous Windows ou `bin/CyTextLabNativeMCP` sous Linux avec `--stdio`. [Guide MCP](Documentation/Documentation.html#/fr/mcp) |
+
+Le [serveur MCP natif](docs/mcp-sdk.fr.md) est livré avec Code Mode et un index documentaire à la demande.
 
 CyInstaller fournit les setups hors ligne Windows et Linux, le paquet Debian et les archives portables autonomes. Le mode GitHub utilise HTTPS et SHA-256. Le dépôt privé impose un téléchargement manuel avec un compte GitHub autorisé. Pour migrer depuis la 0.1.0 en Ed25519, sauvegardez `data/`, installez la 0.2.1 dans un dossier distinct, puis recopiez `data/settings/` et `data/models/`. [Préparer les distributions](docs/reference-technique.fr.md#distribuer-cytextlab-avec-cyinstaller)
 

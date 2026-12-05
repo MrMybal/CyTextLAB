@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.2] - 2026-12-05
+<!-- cyinstaller: severity=recommended -->
+
+- Add a native local MCP server for Windows and Linux with on-demand tool and documentation discovery.
+- Enable embedded Code Mode and native paginated result filtering in desktop packages.
+
 ## [0.2.1] - 2026-11-28
 <!-- cyinstaller: severity=recommended -->
 

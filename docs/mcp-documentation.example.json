@@ -1,0 +1,20 @@
+[
+  {
+    "id": "ai-guide",
+    "title": "CyTextLab AI guide",
+    "uri": "cytextlab://documentation/ai",
+    "kind": "ai",
+    "format": "markdown",
+    "mimeType": "text/markdown",
+    "language": "en"
+  },
+  {
+    "id": "manual-fr",
+    "title": "Manuel CyTextLab",
+    "uri": "file:///D:/CyTextLab/Documentation/Documentation.html#/fr/overview",
+    "kind": "app",
+    "format": "cydoc",
+    "mimeType": "text/html",
+    "language": "fr"
+  }
+]

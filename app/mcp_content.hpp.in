@@ -1,0 +1,6 @@
+#pragma once
+
+namespace cytextlab::app {
+inline constexpr char operation_manifest[] = R"cytextlab(@cytextlab_mcp_manifest@)cytextlab";
+inline constexpr char agent_guide[] = R"cytextlab(@cytextlab_mcp_guide@)cytextlab";
+}

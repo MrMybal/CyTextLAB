@@ -703,7 +703,9 @@ int run(HINSTANCE instance, int show, const Options& options) {
     });
     ui::Workspace workspace(tools);
     app::ModelsPanel models(std::filesystem::absolute(model_cache), [&] { return choose_folder(window.handle); });
-    MenuContext context{settings, directory / "CyTextLabMCP.exe", manual, has_manual, models, workspace,
+    const auto native_mcp = directory / "CyTextLabNativeMCP.exe";
+    const auto mcp = std::filesystem::is_regular_file(native_mcp) ? native_mcp : directory / "CyTextLabMCP.exe";
+    MenuContext context{settings, mcp, manual, has_manual, models, workspace,
                         updates, options.relaunch_arguments};
     if (smoke) {
         workspace.set_text("Le texte contient deux phrases. CyTextLab analyse la structure et les fréquences.");

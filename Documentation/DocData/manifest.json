@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "CyTextLab",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "defaultLocale": "en",
   "locales": [
     {
@@ -211,15 +211,15 @@
     {
       "id": "mcp",
       "title": "Connect an MCP client",
-      "description": "Start the local MCP companion and read the output of an analysis job.",
+      "description": "Discover tools, filter results, and run text analysis through a local MCP client.",
       "section": "Integrations",
       "order": 3,
-      "revision": "2",
+      "revision": "3",
       "previous": "",
       "next": "library#embed",
       "locale": "en",
-      "html": "<h2 id=\"connect\">Connect over stdio<a class=\"heading-anchor\" href=\"#/en/mcp/connect\" aria-label=\"Link to Connect over stdio\">#</a></h2><p>The bundled MCP companion is available on Windows.</p>\n<p>Configure the client to run the installed <code>bin/CyTextLabMCP.exe</code> with the <code>--stdio</code> argument. Use the absolute path on your machine. Discover the available tools with <code>tools/list</code>.</p>\n<h2 id=\"jobs\">Submit and read an analysis<a class=\"heading-anchor\" href=\"#/en/mcp/jobs\" aria-label=\"Link to Submit and read an analysis\">#</a></h2><p>Call <code>op_cytextlab_analyze</code> with a <code>parameters</code> object.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>json</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-json\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token punctuation\">{</span><span class=\"token property\">\"parameters\"</span><span class=\"token operator\">:</span><span class=\"token punctuation\">{</span><span class=\"token property\">\"text\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"The museum opens on Tuesday.\"</span><span class=\"token punctuation\">,</span><span class=\"token property\">\"locale\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"en\"</span><span class=\"token punctuation\">}</span><span class=\"token punctuation\">}</span></span></code></pre></div><p>Read the returned <code>jobId</code> and query <code>cy_get_job</code> until the job reaches a terminal state. On <code>Completed</code>, read <code>outputs</code>. On failure, read the job error.</p>\n<p>Use <code>op_cytextlab_compare</code> for style distance and shared passages. Use <code>op_cytextlab_list_tools</code> to discover the native tool IDs accepted by <code>op_cytextlab_run_tool</code>. The companion uses CyToolsCore to manage jobs and temporary sessions.</p>\n",
-      "text": "Connect over stdio # The bundled MCP companion is available on Windows. Configure the client to run the installed bin/CyTextLabMCP.exe with the --stdio argument. Use the absolute path on your machine. Discover the available tools with tools/list . Submit and read an analysis # Call op_cytextlab_analyze with a parameters object. json Copy { \"parameters\" : { \"text\" : \"The museum opens on Tuesday.\" , \"locale\" : \"en\" } } Read the returned jobId and query cy_get_job until the job reaches a terminal state. On Completed , read outputs . On failure, read the job error. Use op_cytextlab_compare for style distance and shared passages. Use op_cytextlab_list_tools to discover the native tool IDs accepted by op_cytextlab_run_tool . The companion uses CyToolsCore to manage jobs and temporary sessions. {\"parameters\":{\"text\":\"The museum opens on Tuesday.\",\"locale\":\"en\"}}",
+      "html": "<h2 id=\"connect\">Connect over stdio<a class=\"heading-anchor\" href=\"#/en/mcp/connect\" aria-label=\"Link to Connect over stdio\">#</a></h2><p>Configure your client to run the installed <code>bin/CyTextLabNativeMCP.exe</code> on Windows\nor <code>bin/CyTextLabNativeMCP</code> on Linux with <code>--stdio</code>. Use the absolute executable path.</p>\n<p>Use <code>cy_tools_search</code> with <code>view:&quot;categories&quot;</code> to browse the API, or with\n<code>view:&quot;documentation&quot;</code> to find the AI guide and manual. Load a tool schema with\n<code>cy_tools_describe</code> and invoke it with <code>cy_tools_call</code>. Code Mode is available\nthrough <code>cy_tools_execute</code>. Use <code>--no-code-mode</code> or <code>--no-documentation</code> to disable either option.</p>\n<h2 id=\"jobs\">Submit and read an analysis<a class=\"heading-anchor\" href=\"#/en/mcp/jobs\" aria-label=\"Link to Submit and read an analysis\">#</a></h2><p>Call <code>text.analyze</code> via <code>cy_tools_call</code>.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>json</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-json\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token punctuation\">{</span><span class=\"token property\">\"name\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"text.analyze\"</span><span class=\"token punctuation\">,</span><span class=\"token property\">\"arguments\"</span><span class=\"token operator\">:</span><span class=\"token punctuation\">{</span><span class=\"token property\">\"text\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"The museum opens on Tuesday.\"</span><span class=\"token punctuation\">,</span><span class=\"token property\">\"locale\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"en\"</span><span class=\"token punctuation\">}</span><span class=\"token punctuation\">}</span></span></code></pre></div><p>For long results, pass <code>grep</code> to <code>cy_tools_call</code>. Continue searching the retained\nresult with <code>cy_resources_grep</code> using its URI and the returned cursor.</p>\n<p>The Windows CyToolsCore companion, <code>CyTextLabMCP.exe</code>, also remains available for\njob-based integrations that use <code>op_cytextlab_analyze</code> and <code>cy_get_job</code>.</p>\n",
+      "text": "Connect over stdio # Configure your client to run the installed bin/CyTextLabNativeMCP.exe on Windows or bin/CyTextLabNativeMCP on Linux with --stdio . Use the absolute executable path. Use cy_tools_search with view:\"categories\" to browse the API, or with view:\"documentation\" to find the AI guide and manual. Load a tool schema with cy_tools_describe and invoke it with cy_tools_call . Code Mode is available through cy_tools_execute . Use --no-code-mode or --no-documentation to disable either option. Submit and read an analysis # Call text.analyze via cy_tools_call . json Copy { \"name\" : \"text.analyze\" , \"arguments\" : { \"text\" : \"The museum opens on Tuesday.\" , \"locale\" : \"en\" } } For long results, pass grep to cy_tools_call . Continue searching the retained result with cy_resources_grep using its URI and the returned cursor. The Windows CyToolsCore companion, CyTextLabMCP.exe , also remains available for job-based integrations that use op_cytextlab_analyze and cy_get_job . {\"name\":\"text.analyze\",\"arguments\":{\"text\":\"The museum opens on Tuesday.\",\"locale\":\"en\"}}",
       "headings": [
         {
           "id": "connect",
@@ -239,18 +239,18 @@
         {
           "anchor": "connect",
           "start": 21,
-          "end": 247
+          "end": 503
         },
         {
           "anchor": "jobs",
-          "start": 278,
-          "end": 798
+          "start": 534,
+          "end": 986
         }
       ],
       "languages": [
         "json"
       ],
-      "code": "{\"parameters\":{\"text\":\"The museum opens on Tuesday.\",\"locale\":\"en\"}}",
+      "code": "{\"name\":\"text.analyze\",\"arguments\":{\"text\":\"The museum opens on Tuesday.\",\"locale\":\"en\"}}",
       "assets": [],
       "links": [],
       "kind": "guide"
@@ -619,15 +619,15 @@
     {
       "id": "mcp",
       "title": "Connecter un client MCP",
-      "description": "Lancer le compagnon MCP local et lire les résultats d’une tâche d’analyse.",
+      "description": "Découvrir les outils, filtrer les résultats et analyser un texte avec un client MCP local.",
       "section": "Intégrations",
       "order": 3,
-      "sourceRevision": "2",
+      "sourceRevision": "3",
       "previous": "",
       "next": "library#embed",
       "locale": "fr",
-      "html": "<h2 id=\"connect\">Se connecter sur stdio<a class=\"heading-anchor\" href=\"#/fr/mcp/connect\" aria-label=\"Lien vers Se connecter sur stdio\">#</a></h2><p>Le compagnon MCP fourni est disponible sous Windows.</p>\n<p>Configurez le client pour lancer l’exécutable installé <code>bin/CyTextLabMCP.exe</code> avec l’argument <code>--stdio</code>. Indiquez son chemin absolu sur votre machine. Utilisez <code>tools/list</code> pour découvrir les outils disponibles.</p>\n<h2 id=\"jobs\">Soumettre et lire une analyse<a class=\"heading-anchor\" href=\"#/fr/mcp/jobs\" aria-label=\"Lien vers Soumettre et lire une analyse\">#</a></h2><p>Appelez <code>op_cytextlab_analyze</code> avec un objet <code>parameters</code>.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>json</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-json\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token punctuation\">{</span><span class=\"token property\">\"parameters\"</span><span class=\"token operator\">:</span><span class=\"token punctuation\">{</span><span class=\"token property\">\"text\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"Le musée ouvre mardi.\"</span><span class=\"token punctuation\">,</span><span class=\"token property\">\"locale\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"fr\"</span><span class=\"token punctuation\">}</span><span class=\"token punctuation\">}</span></span></code></pre></div><p>Récupérez le <code>jobId</code> retourné et interrogez <code>cy_get_job</code> jusqu’à la fin de la tâche. Avec l’état <code>Completed</code>, lisez <code>outputs</code>. En cas d’échec, consultez l’erreur de la tâche.</p>\n<p>Utilisez <code>op_cytextlab_compare</code> pour obtenir la distance stylistique et les passages communs. <code>op_cytextlab_list_tools</code> répertorie les identifiants natifs acceptés par <code>op_cytextlab_run_tool</code>. Le compagnon s’appuie sur CyToolsCore pour gérer les tâches et les sessions temporaires.</p>\n",
-      "text": "Se connecter sur stdio # Le compagnon MCP fourni est disponible sous Windows. Configurez le client pour lancer l’exécutable installé bin/CyTextLabMCP.exe avec l’argument --stdio . Indiquez son chemin absolu sur votre machine. Utilisez tools/list pour découvrir les outils disponibles. Soumettre et lire une analyse # Appelez op_cytextlab_analyze avec un objet parameters . json Copier { \"parameters\" : { \"text\" : \"Le musée ouvre mardi.\" , \"locale\" : \"fr\" } } Récupérez le jobId retourné et interrogez cy_get_job jusqu’à la fin de la tâche. Avec l’état Completed , lisez outputs . En cas d’échec, consultez l’erreur de la tâche. Utilisez op_cytextlab_compare pour obtenir la distance stylistique et les passages communs. op_cytextlab_list_tools répertorie les identifiants natifs acceptés par op_cytextlab_run_tool . Le compagnon s’appuie sur CyToolsCore pour gérer les tâches et les sessions temporaires. {\"parameters\":{\"text\":\"Le musée ouvre mardi.\",\"locale\":\"fr\"}}",
+      "html": "<h2 id=\"connect\">Se connecter sur stdio<a class=\"heading-anchor\" href=\"#/fr/mcp/connect\" aria-label=\"Lien vers Se connecter sur stdio\">#</a></h2><p>Configurez le client pour lancer <code>bin/CyTextLabNativeMCP.exe</code> sous Windows\nou <code>bin/CyTextLabNativeMCP</code> sous Linux avec <code>--stdio</code>. Indiquez le chemin absolu de l’exécutable.</p>\n<p>Utilisez <code>cy_tools_search</code> avec <code>view:&quot;categories&quot;</code> pour parcourir l’API,\nou avec <code>view:&quot;documentation&quot;</code> pour trouver le guide IA et le manuel.\nChargez le schéma avec <code>cy_tools_describe</code> et appelez l’outil via <code>cy_tools_call</code>.\nCode Mode est accessible via <code>cy_tools_execute</code>. Les arguments <code>--no-code-mode</code>\net <code>--no-documentation</code> désactivent ces options.</p>\n<h2 id=\"jobs\">Soumettre et lire une analyse<a class=\"heading-anchor\" href=\"#/fr/mcp/jobs\" aria-label=\"Lien vers Soumettre et lire une analyse\">#</a></h2><p>Appelez <code>text.analyze</code> via <code>cy_tools_call</code>.</p>\n<div class=\"code-block\"><div class=\"code-toolbar\"><span>json</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-json\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token punctuation\">{</span><span class=\"token property\">\"name\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"text.analyze\"</span><span class=\"token punctuation\">,</span><span class=\"token property\">\"arguments\"</span><span class=\"token operator\">:</span><span class=\"token punctuation\">{</span><span class=\"token property\">\"text\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"Le musée ouvre mardi.\"</span><span class=\"token punctuation\">,</span><span class=\"token property\">\"locale\"</span><span class=\"token operator\">:</span><span class=\"token string\">\"fr\"</span><span class=\"token punctuation\">}</span><span class=\"token punctuation\">}</span></span></code></pre></div><p>Pour filtrer un résultat volumineux, passez <code>grep</code> à <code>cy_tools_call</code>. Continuez\nla recherche avec <code>cy_resources_grep</code> en utilisant l’URI du résultat conservé\net le curseur retourné.</p>\n<p>Le compagnon CyToolsCore sous Windows, <code>CyTextLabMCP.exe</code>, reste disponible\npour les intégrations par tâches qui utilisent <code>op_cytextlab_analyze</code> et <code>cy_get_job</code>.</p>\n",
+      "text": "Se connecter sur stdio # Configurez le client pour lancer bin/CyTextLabNativeMCP.exe sous Windows ou bin/CyTextLabNativeMCP sous Linux avec --stdio . Indiquez le chemin absolu de l’exécutable. Utilisez cy_tools_search avec view:\"categories\" pour parcourir l’API, ou avec view:\"documentation\" pour trouver le guide IA et le manuel. Chargez le schéma avec cy_tools_describe et appelez l’outil via cy_tools_call . Code Mode est accessible via cy_tools_execute . Les arguments --no-code-mode et --no-documentation désactivent ces options. Soumettre et lire une analyse # Appelez text.analyze via cy_tools_call . json Copier { \"name\" : \"text.analyze\" , \"arguments\" : { \"text\" : \"Le musée ouvre mardi.\" , \"locale\" : \"fr\" } } Pour filtrer un résultat volumineux, passez grep à cy_tools_call . Continuez la recherche avec cy_resources_grep en utilisant l’URI du résultat conservé et le curseur retourné. Le compagnon CyToolsCore sous Windows, CyTextLabMCP.exe , reste disponible pour les intégrations par tâches qui utilisent op_cytextlab_analyze et cy_get_job . {\"name\":\"text.analyze\",\"arguments\":{\"text\":\"Le musée ouvre mardi.\",\"locale\":\"fr\"}}",
       "headings": [
         {
           "id": "connect",
@@ -647,22 +647,22 @@
         {
           "anchor": "connect",
           "start": 25,
-          "end": 284
+          "end": 534
         },
         {
           "anchor": "jobs",
-          "start": 317,
-          "end": 904
+          "start": 567,
+          "end": 1054
         }
       ],
       "languages": [
         "json"
       ],
-      "code": "{\"parameters\":{\"text\":\"Le musée ouvre mardi.\",\"locale\":\"fr\"}}",
+      "code": "{\"name\":\"text.analyze\",\"arguments\":{\"text\":\"Le musée ouvre mardi.\",\"locale\":\"fr\"}}",
       "assets": [],
       "links": [],
       "kind": "guide",
-      "revision": "1df2dfafb851"
+      "revision": "5353e5dae9bb"
     },
     {
       "id": "models",

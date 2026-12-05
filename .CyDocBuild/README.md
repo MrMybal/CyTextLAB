@@ -5,8 +5,7 @@ Use Node.js 22 or later and a local [CyDoc](https://github.com/MrMybal/CyDoc) ch
 From the CyTextLab root, rebuild and validate the export.
 
 ```sh
-node .CyDocBuild/node_modules/cydoc/tools/cli.mjs build .CyDocBuild/cydoc.config.json
-node .CyDocBuild/node_modules/cydoc/tools/cli.mjs check .CyDocBuild/cydoc.config.json
+node .CyDocBuild/build.mjs
 ```
 
 Update the English source and the matching French page before regenerating `Documentation/`. Install the complete generated folder with the desktop application.

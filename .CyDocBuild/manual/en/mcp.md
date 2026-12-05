@@ -1,28 +1,34 @@
 ---
 id: mcp
 title: Connect an MCP client
-description: Start the local MCP companion and read the output of an analysis job.
+description: Discover tools, filter results, and run text analysis through a local MCP client.
 section: Integrations
 order: 3
-revision: 2
+revision: 3
 previous:
 next: library#embed
 ---
 
 ## Connect over stdio {#connect}
 
-The bundled MCP companion is available on Windows.
+Configure your client to run the installed `bin/CyTextLabNativeMCP.exe` on Windows
+or `bin/CyTextLabNativeMCP` on Linux with `--stdio`. Use the absolute executable path.
 
-Configure the client to run the installed `bin/CyTextLabMCP.exe` with the `--stdio` argument. Use the absolute path on your machine. Discover the available tools with `tools/list`.
+Use `cy_tools_search` with `view:"categories"` to browse the API, or with
+`view:"documentation"` to find the AI guide and manual. Load a tool schema with
+`cy_tools_describe` and invoke it with `cy_tools_call`. Code Mode is available
+through `cy_tools_execute`. Use `--no-code-mode` or `--no-documentation` to disable either option.
 
 ## Submit and read an analysis {#jobs}
 
-Call `op_cytextlab_analyze` with a `parameters` object.
+Call `text.analyze` via `cy_tools_call`.
 
 ```json
-{"parameters":{"text":"The museum opens on Tuesday.","locale":"en"}}
+{"name":"text.analyze","arguments":{"text":"The museum opens on Tuesday.","locale":"en"}}
 ```
 
-Read the returned `jobId` and query `cy_get_job` until the job reaches a terminal state. On `Completed`, read `outputs`. On failure, read the job error.
+For long results, pass `grep` to `cy_tools_call`. Continue searching the retained
+result with `cy_resources_grep` using its URI and the returned cursor.
 
-Use `op_cytextlab_compare` for style distance and shared passages. Use `op_cytextlab_list_tools` to discover the native tool IDs accepted by `op_cytextlab_run_tool`. The companion uses CyToolsCore to manage jobs and temporary sessions.
+The Windows CyToolsCore companion, `CyTextLabMCP.exe`, also remains available for
+job-based integrations that use `op_cytextlab_analyze` and `cy_get_job`.

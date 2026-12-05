@@ -4,7 +4,7 @@
   "id": "cy.tool.cytextlab",
   "name": "CyTextLab",
   "displayName": "CyTextLab",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "license": "MIT",
   "executable": "CyTextLabMCP.exe",
   "description": "Local French and multilingual text analysis, readability and model signals.",

@@ -70,7 +70,7 @@ add_executable(cytextlab_mcp mcp_main.cpp)
 target_link_libraries(cytextlab_mcp PRIVATE cytextlab_app_tools)
 set_target_properties(cytextlab_mcp PROPERTIES OUTPUT_NAME CyTextLabMCP)
 
-add_library(cytextlab_engine SHARED cytools_bridge.cpp)
+add_library(cytextlab_engine SHARED cytools_bridge.cpp analysis_operations.cpp)
 target_include_directories(cytextlab_engine SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party")
 target_link_libraries(cytextlab_engine PRIVATE cytextlab_app_tools)
 set_target_properties(cytextlab_engine PROPERTIES OUTPUT_NAME CyTextLabEngine)
