@@ -1,4 +1,19 @@
-# Documentation integration notes for coding assistants
+# CyTextLab guide for assistants
+
+## Analyze text through MCP
+
+- Start with `cy_tools_search` and `{"view":"categories"}`. Filter with `category:"text"`
+  for analysis and comparison, or `category:"native"` for installed tools and plugins.
+- Load the selected operation's schema with `cy_tools_describe` and call it with
+  `cy_tools_call`. Use `native.list_tools` to obtain actual identifiers for `native.run_tool`.
+- Use `grep` on an initial call to filter a large report. Continue with `cy_resources_grep`
+  using the same options, `resource.uri` and `nextCursor`. Private results expire.
+- Use `cy_tools_execute` to chain calls with `await tools.call(name, args)` and return
+  the fields needed for the task.
+- Use `cy_tools_search` with `view:"documentation"` to find the guides. Read entries
+  marked `readable:true` through `cy_resources_read`.
+
+## Documentation integration notes for coding assistants
 
 This file is for assistants working on the application's documentation. The human manual opens through Documentation.html. Do not import this file into its content, navigation or search index.
 
